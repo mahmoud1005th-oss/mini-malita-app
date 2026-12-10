@@ -94,17 +94,15 @@ class Discovery(
             val text = String(packet.data, 0, packet.length)
             val host = packet.address?.hostAddress ?: continue
             if (host == "127.0.0.1") continue
-            runCatching {
-                val obj = JSONObject(text)
-                if (obj.optString("id") == selfId) continue
-                val entry = JSONObject()
-                    .put("name", obj.optString("name", "لاعب"))
-                    .put("host", host)
-                    .put("port", obj.optInt("port", gamePort))
-                    .put("players", obj.optInt("players", 0))
-                    .put("seen", System.currentTimeMillis())
-                synchronized(peers) { peers[host] = entry }
-            }
+            val obj = runCatching { JSONObject(text) }.getOrNull() ?: continue
+            if (obj.optString("id") == selfId) continue
+            val entry = JSONObject()
+                .put("name", obj.optString("name", "لاعب"))
+                .put("host", host)
+                .put("port", obj.optInt("port", gamePort))
+                .put("players", obj.optInt("players", 0))
+                .put("seen", System.currentTimeMillis())
+            synchronized(peers) { peers[host] = entry }
         }
     }
 
