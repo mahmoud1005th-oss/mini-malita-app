@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<meta name="theme-color" content="#0f1620" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<title>Mini Malita - المرحلة 1</title>
+<link rel="stylesheet" href="styles.css?v=33" />
+</head>
+<body>
+
+<canvas id="gameCanvas"></canvas>
+
+<!-- HUD: the real Mini Militia layout. Health and armour top left with the kill
+     feed under them, the match timer top centre, weapon, ammo and grenades top
+     right. Positioned with absolute left/right so the page's rtl direction
+     cannot move them. -->
+<div id="hud">
+  <div class="hud-tl">
+    <div class="vitals">
+      <div class="vbar"><div id="hp-fill" class="vfill hp"></div></div>
+      <div class="vbar"><div id="armour-fill" class="vfill armour"></div></div>
+      <div class="vbar thin"><div id="fuel-fill" class="vfill fuel"></div></div>
+    </div>
+    <div id="kill-feed"></div>
+  </div>
+  <div class="hud-tc">
+    <div id="timer-label">15:00</div>
+    <div id="status-text"></div>
+  </div>
+  <div class="hud-tr">
+    <div id="weapon-label">Pistol</div>
+    <div class="ammo-row">
+      <span id="ammo-label">&#8734;</span>
+      <span class="grenade-icon">&#10022;</span>
+      <span id="grenade-label">&#8734;</span>
+    </div>
+  </div>
+</div>
+
+<div id="banner"></div>
+
+<div id="debug-text" dir="ltr"></div>
+<div id="net-chip" hidden></div>
+
+<!-- غرفة مشتركة: زر صغير تحت النص التشخيصي، بيفتح لوحة الكود. مش بيبان
+     وانت أونلاين لأن الشريحة تحت بتقول اسم الغرفة أصلاً. -->
+<button id="join-btn" type="button">لعب مع صاحبك</button>
+<div id="lobby" hidden>
+  <div class="lobby-title">غرفة <span id="lobby-code" dir="ltr"></span></div>
+  <div class="lobby-count" id="lobby-count"></div>
+  <ul class="lobby-list" id="lobby-list"></ul>
+  <button id="lobby-share" type="button">ابعت اللينك لصاحبك</button>
+  <div class="lobby-row">
+    <button id="lobby-start" type="button">ابدأ المباراة</button>
+    <button id="lobby-leave" type="button">خروج</button>
+  </div>
+  <div class="lobby-wait" id="lobby-wait" hidden></div>
+  <div class="lobby-hint" id="lobby-hint">أول ما حد يدوس ابدأ، الكل هيبدأ مع بعض</div>
+</div>
+
+<div id="join-panel" hidden>
+  <div class="join-title">اسمك</div>
+  <input id="join-name" type="text" autocomplete="nickname" maxlength="16" placeholder="اسمك" />
+  <button id="join-create" type="button">اعمل غرفة جديدة</button>
+  <div class="join-title">الغرف المفتوحة</div>
+  <div id="rooms-list" class="rooms-list"></div>
+  <div class="join-title">أو اكتب كود غرفة</div>
+  <input id="join-code" type="text" dir="ltr" inputmode="text" autocomplete="off"
+         autocapitalize="characters" spellcheck="false" maxlength="12" placeholder="ALI7" />
+  <div class="join-row">
+    <button id="join-go" type="button">دخول</button>
+    <button id="join-cancel" type="button">إغلاق</button>
+  </div>
+  <div id="join-hint">اكتب نفس الكود عند صاحبك</div>
+</div>
+
+<!-- أذرع التحكم باللمس. كل زرار رسمة بتقول شغله، مش كلمة: السلاح والضربة
+     مع بعض، والطيران والقنبلة مع بعض، والطيران في مكانه ما اتحركش. -->
+<div class="controls">
+  <div class="joy-zone" id="joy-move"><div class="joy-stick" id="stick-move"></div></div>
+  <div class="right-side">
+    <div class="button-row">
+      <button id="btn-weapon" type="button" class="ctl" aria-label="بدل السلاح" title="بدل السلاح">
+        <svg viewBox="0 0 32 24" aria-hidden="true">
+          <path d="M2 8h19v3.4H2z"/>
+          <path d="M21 8h8v2.2h-8z" opacity=".65"/>
+          <path d="M8 11.4h4.6V19H8z"/>
+          <path d="M16 11.4l3.4 5.6H16z"/>
+          <path d="M4 5.4h4V8H4z"/>
+        </svg>
+      </button>
+      <button id="btn-melee" type="button" class="ctl" aria-label="ضربة سكينة" title="ضربة">
+        <svg viewBox="0 0 32 24" aria-hidden="true">
+          <path d="M5 19L21 5l4 4L9 23z"/>
+          <path d="M22 4l5-3 2 2-3 5z" opacity=".8"/>
+          <path d="M3 21h7v2.6H3z" opacity=".7"/>
+        </svg>
+      </button>
+    </div>
+    <div class="button-row jet-row">
+      <button id="btn-jetpack" type="button" aria-label="طيران" title="طيران">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 1.5c3.2 4.2 1.2 5.6 2.2 7.6.9-.9 1.7-1.9 1.7-3.6 3 3.6 4.6 6.4 4.6 9.3a8.5 8.5 0 11-17 0c0-3.4 2-6 4.4-8.2 0 2 .9 3 1.9 3.2 1.2-2.7-1.2-4.6 2.2-8.3z"/>
+        </svg>
+      </button>
+      <button id="btn-grenade" type="button" class="ctl" aria-label="قنبلة" title="قنبلة">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="10" cy="15" r="7.4"/>
+          <rect x="7.6" y="6.1" width="5" height="2.6" rx="1.2"/>
+          <path d="M12.4 6.6c2.2-1.4 2.2-3.4 4.2-3.9-0.2 1.6 1.4 1.9 2.6 1.2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+          <circle cx="19.6" cy="3.4" r="1.9"/>
+          <path d="M20.6 1.6l1.4-1.2" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>
+        </svg>
+      </button>
+    </div>
+    <div class="joy-zone" id="joy-aim"><div class="joy-stick" id="stick-aim"></div></div>
+  </div>
+</div>
+
+<!-- تلميح الاتجاه في الوضع الطولي -->
+<div id="rotate-hint">لف الموبايل بالعرض<br /><span>Rotate your phone to landscape</span></div>
+
+
+<!-- شاشة قبل الدخول: اختيار الشخصية وهدومها ووشها والخريطة. -->
+<div id="menu" hidden>
+  <div class="menu-card">
+    <div class="menu-preview">
+      <canvas id="menu-canvas" width="168" height="216"></canvas>
+      <div id="menu-char-name"></div>
+    </div>
+    <div class="menu-options">
+      <div class="menu-tabs">
+        <button type="button" class="menu-tab on" data-tab="chars">شخصية</button>
+        <button type="button" class="menu-tab" data-tab="clothes">هدوم</button>
+        <button type="button" class="menu-tab" data-tab="face">وش</button>
+        <button type="button" class="menu-tab" data-tab="map">خريطة</button>
+      </div>
+      <div class="menu-pane" id="pane-chars"></div>
+      <div class="menu-pane" id="pane-clothes" hidden></div>
+      <div class="menu-pane" id="pane-face" hidden></div>
+      <div class="menu-pane" id="pane-map" hidden></div>
+    </div>
+    <div class="menu-actions">
+      <input id="menu-name" type="text" autocomplete="nickname" maxlength="16" placeholder="اسمك" />
+      <button id="menu-play" type="button">ابدأ اللعب</button>
+      <button id="menu-room" type="button">لعب مع صاحبك</button>
+    </div>
+  </div>
+</div>
+
+<div id="boot-error" style="display:none;position:fixed;inset:0;place-items:center;background:#0f1620;color:#e7eef7;font:16px/1.7 system-ui,-apple-system,'Segoe UI',sans-serif;text-align:center;padding:24px;z-index:99;direction:rtl">
+  <div>اللعبة مش راضية تحمّل.<br />اعمل تحديث للصفحة من فوق.</div>
+</div>
+
+<script type="module">
+  // The Worker swaps its assets over in the second or two around a deploy, so a
+  // refresh can catch one module missing. Retry once with a fresh query string
+  // before giving up, and say so instead of leaving a white screen.
+  const boot = document.getElementById('boot-error');
+  import('./src/main.js?v=33')
+    .catch(() => import('./src/main.js?v=33&r=' + Date.now()))
+    .catch(() => { if (boot) boot.style.display = 'grid'; });
+</script>
+</body>
+</html>

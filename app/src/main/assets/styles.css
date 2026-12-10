@@ -1,0 +1,748 @@
+* {
+  box-sizing: border-box;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #0f1620;
+  font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+  touch-action: none;
+  overscroll-behavior: none;
+}
+
+#gameCanvas {
+  display: block;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  touch-action: none;
+}
+
+/* ---------- HUD ---------- */
+#hud {
+  position: fixed;
+  top: calc(10px + env(safe-area-inset-top));
+  left: calc(15px + env(safe-area-inset-left));
+  right: calc(15px + env(safe-area-inset-right));
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  color: #fff;
+  pointer-events: none;
+  font-size: 12px;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
+}
+
+.hud-left .label {
+  margin-bottom: 3px;
+  opacity: 0.85;
+}
+
+.bar-box {
+  width: 140px;
+  height: 12px;
+  background: rgba(0, 0, 0, 0.6);
+  border: 1px solid #556;
+  border-radius: 4px;
+  margin-bottom: 6px;
+  overflow: hidden;
+}
+
+.bar-fill {
+  height: 100%;
+  width: 100%;
+  background: #2ecc71;
+  transition: width 0.08s linear;
+}
+
+#fuel-fill {
+  background: #f39c12;
+}
+
+.hud-right {
+  text-align: left;
+  direction: ltr;
+}
+
+#status-text {
+  font-size: 14px;
+  color: #f1c40f;
+}
+
+#map-name {
+  font-size: 11px;
+  opacity: 0.6;
+  margin-top: 2px;
+}
+
+#debug-text {
+  /* The match timer owns the top centre; this readout sits at the bottom. */
+  position: fixed;
+  bottom: calc(104px + env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  color: rgba(255, 255, 255, 0.35);
+  font-size: 10px;
+  font-family: ui-monospace, monospace;
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+/* Multiplayer room chip: only ever visible while actually connected, so a
+   single-player page looks exactly as it did before. */
+#net-chip {
+  position: fixed;
+  left: calc(14px + env(safe-area-inset-left));
+  bottom: calc(146px + env(safe-area-inset-bottom));
+  padding: 3px 8px;
+  border-radius: 9px;
+  background: rgba(46, 213, 115, 0.18);
+  border: 1px solid rgba(46, 213, 115, 0.45);
+  color: #b8f5cf;
+  font-size: 10px;
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+/* ---------- controls ---------- */
+.controls {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+}
+
+/* absolute placement: the sticks stay on the physical left/right of the
+   screen whatever the page's text direction is */
+#joy-move {
+  position: fixed;
+  left: calc(18px + env(safe-area-inset-left));
+  bottom: calc(18px + env(safe-area-inset-bottom));
+}
+
+.right-side {
+  position: fixed;
+  right: calc(18px + env(safe-area-inset-right));
+  bottom: calc(18px + env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.joy-zone {
+  width: 116px;
+  height: 116px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.07);
+  border: 2px dashed rgba(255, 255, 255, 0.22);
+  position: relative;
+  pointer-events: auto;
+  touch-action: none;
+}
+
+.joy-stick {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.45);
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  position: absolute;
+  top: 36px;
+  left: 36px;
+  will-change: transform;
+}
+
+#btn-jetpack {
+  width: 74px;
+  height: 74px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 176, 96, 0.6);
+  background: rgba(243, 156, 18, 0.22);
+  color: #ffd9a0;
+  font-size: 13px;
+  font-family: inherit;
+  pointer-events: auto;
+  touch-action: none;
+}
+
+#btn-jetpack.active {
+  background: rgba(243, 156, 18, 0.55);
+}
+
+/* ---------- portrait hint ---------- */
+#rotate-hint {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: #0f1620;
+  color: #fff;
+  font-size: 18px;
+  text-align: center;
+  align-content: center;
+  line-height: 2;
+  z-index: 20;
+}
+
+#rotate-hint span {
+  font-size: 13px;
+  opacity: 0.6;
+}
+
+@media (orientation: portrait) {
+  #rotate-hint {
+    display: block;
+  }
+}
+
+/* ---------- combat layer ---------- */
+#kill-feed {
+  position: fixed;
+  top: calc(46px + env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  pointer-events: none;
+  font-size: 12px;
+}
+
+.feed-line {
+  background: rgba(0, 0, 0, 0.45);
+  border-radius: 4px;
+  padding: 2px 7px;
+  color: #e6e6e6;
+}
+
+.feed-line.good {
+  color: #7bed9f;
+}
+
+.feed-line.bad {
+  color: #ff7675;
+}
+
+.feed-line.info {
+  color: #ffeaa7;
+}
+
+#weapon-label {
+  font-size: 12px;
+  color: #ffeaa7;
+  margin-top: 2px;
+}
+
+#score-label {
+  font-size: 12px;
+  color: #dfe6e9;
+  margin-top: 2px;
+  font-variant-numeric: tabular-nums;
+}
+
+.button-row {
+  display: flex;
+  gap: 8px;
+}
+
+/* أزرار بالرسم مش بالكلام: الشكل هو اللي يقول الزرار بيعمل ايه. */
+.ctl {
+  width: 54px;
+  height: 46px;
+  border-radius: 12px;
+  border: 2px solid rgba(255, 255, 255, 0.26);
+  background: rgba(16, 24, 34, 0.55);
+  color: #e6eef7;
+  font-family: inherit;
+  pointer-events: auto;
+  touch-action: none;
+  display: grid;
+  place-items: center;
+  padding: 0;
+}
+
+.ctl svg {
+  width: 30px;
+  height: 22px;
+  fill: currentColor;
+}
+
+.ctl.active { background: rgba(243, 156, 18, 0.45); }
+.ctl:active { background: rgba(255, 255, 255, 0.22); }
+
+/* الطيران والقنبلة في صف واحد، والطيران ما اتحركش من مكانه. */
+.jet-row { align-items: center; }
+
+#btn-jetpack {
+  width: 68px;
+  height: 68px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 176, 96, 0.6);
+  background: rgba(243, 156, 18, 0.22);
+  color: #ffd9a0;
+  pointer-events: auto;
+  touch-action: none;
+  display: grid;
+  place-items: center;
+  padding: 0;
+}
+
+#btn-jetpack svg { width: 30px; height: 30px; fill: currentColor; }
+#btn-jetpack.active { background: rgba(243, 156, 18, 0.6); }
+
+/* ---------- شاشة ما قبل اللعب ---------- */
+#menu {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(120% 120% at 50% 0%, #16202e 0%, #0b1119 70%);
+  color: #e8eef6;
+  font-size: 12px;
+}
+
+#menu[hidden] { display: none; }
+
+.menu-card {
+  display: flex;
+  gap: 14px;
+  align-items: stretch;
+  padding: 12px;
+  width: min(820px, 96vw);
+  max-height: 96vh;
+  border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(12, 18, 28, 0.9);
+}
+
+.menu-preview {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 150px;
+  border-radius: 12px;
+  background: linear-gradient(180deg, #1b2736, #131b26);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+#menu-canvas { width: 150px; height: 190px; }
+#menu-char-name { font-size: 11px; color: #ffeaa7; }
+
+.menu-options { flex: 1; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+
+.menu-tabs { display: flex; gap: 6px; }
+.menu-tab {
+  flex: 1;
+  padding: 7px 0;
+  border-radius: 9px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.05);
+  color: #cfd9e6;
+  font-family: inherit;
+  font-size: 12px;
+}
+.menu-tab.on { background: rgba(46, 213, 115, 0.22); border-color: rgba(46, 213, 115, 0.5); color: #dcfbe8; }
+
+.menu-pane {
+  flex: 1;
+  overflow-y: auto;
+  max-height: 52vh;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-content: flex-start;
+  padding: 2px;
+}
+.menu-pane[hidden] { display: none; }
+
+.chip {
+  padding: 6px 9px;
+  border-radius: 9px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.06);
+  color: #dfe8f2;
+  font-family: inherit;
+  font-size: 11px;
+  white-space: nowrap;
+}
+.chip.on { border-color: rgba(46, 213, 115, 0.75); background: rgba(46, 213, 115, 0.2); color: #e8fff1; }
+
+.swatch {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  border: 2px solid rgba(255, 255, 255, 0.22);
+}
+.swatch.on { border-color: #7ef0b0; box-shadow: 0 0 0 2px rgba(126, 240, 176, 0.3); }
+
+.menu-actions { display: flex; flex-direction: column; gap: 8px; min-width: 130px; }
+.menu-actions input {
+  width: 100%;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.06);
+  color: #fff;
+  font-size: 13px;
+  text-align: center;
+  font-family: inherit;
+}
+#menu-play {
+  padding: 11px 0;
+  border-radius: 11px;
+  border: 1px solid rgba(46, 213, 115, 0.6);
+  background: rgba(46, 213, 115, 0.28);
+  color: #eafff2;
+  font-size: 14px;
+  font-weight: 700;
+  font-family: inherit;
+}
+#menu-room {
+  padding: 8px 0;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.07);
+  color: #dfe8f2;
+  font-size: 11px;
+  font-family: inherit;
+}
+
+@media (orientation: portrait) {
+  #menu { display: none; }
+}
+
+/* ---------- HUD v2: the real Mini Militia layout ----------
+   Absolute left/right on each corner, because the page is rtl and a flex row
+   would put the health bars on the right. */
+#hud {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  font-size: 12px;
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
+}
+
+.hud-tl {
+  position: absolute;
+  top: calc(8px + env(safe-area-inset-top));
+  left: calc(10px + env(safe-area-inset-left));
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.vitals { display: flex; flex-direction: column; gap: 3px; }
+
+.vbar {
+  width: 132px;
+  height: 11px;
+  background: rgba(0, 0, 0, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.vbar.thin { height: 5px; }
+
+.vfill { height: 100%; width: 100%; transition: width 0.08s linear; }
+.vfill.hp { background: #3aa0ff; }
+.vfill.armour { background: #ff3ea5; }
+.vfill.fuel { background: rgba(240, 245, 255, 0.75); }
+
+.hud-tc {
+  position: absolute;
+  top: calc(6px + env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  text-align: center;
+  direction: ltr;
+}
+
+#timer-label {
+  font-size: 17px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.5px;
+}
+
+#status-text { font-size: 10px; opacity: 0.6; }
+
+.hud-tr {
+  position: absolute;
+  top: calc(8px + env(safe-area-inset-top));
+  right: calc(10px + env(safe-area-inset-right));
+  text-align: right;
+  direction: ltr;
+}
+
+#weapon-label { font-size: 12px; opacity: 0.9; }
+
+.ammo-row {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  justify-content: flex-end;
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+
+.grenade-icon { font-size: 12px; opacity: 0.85; }
+
+#kill-feed {
+  position: static;
+  margin-top: 6px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  transform: none;
+  font-size: 11px;
+  max-width: 46vw;
+}
+
+#kill-feed .feed-line {
+  background: rgba(0, 0, 0, 0.35);
+  border-radius: 3px;
+  padding: 1px 6px;
+}
+
+#banner {
+  position: fixed;
+  top: 22%;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 20px;
+  color: #ffeaa7;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.9);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.15s linear;
+  direction: ltr;
+  white-space: nowrap;
+}
+
+#banner.show { opacity: 1; }
+
+/* زر الغرفة: صغير، تحت النص التشخيصي، مش في طريق الإبهامين. */
+#join-btn {
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: calc(122px + env(safe-area-inset-bottom));
+  padding: 5px 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(20, 30, 44, 0.72);
+  color: rgba(255, 255, 255, 0.72);
+  font-size: 11px;
+  font-family: inherit;
+  line-height: 1.4;
+  -webkit-tap-highlight-color: transparent;
+}
+#join-btn[hidden] { display: none; }
+#join-btn:active { background: rgba(46, 213, 115, 0.22); }
+
+#join-panel {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: min(280px, 76vw);
+  padding: 14px;
+  border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(12, 18, 28, 0.94);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.55);
+  color: #e8eef6;
+  font-size: 12px;
+  z-index: 20;
+}
+#join-panel[hidden] { display: none; }
+.join-title { font-size: 12px; opacity: 0.75; margin-bottom: 8px; }
+#join-code {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 9px 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.06);
+  color: #fff;
+  font-size: 15px;
+  letter-spacing: 2px;
+  text-align: center;
+  font-family: ui-monospace, monospace;
+}
+.join-row { display: flex; gap: 8px; margin-top: 10px; }
+.join-row button {
+  flex: 1;
+  padding: 8px 0;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.07);
+  color: #e8eef6;
+  font-size: 12px;
+  font-family: inherit;
+}
+#join-go { background: rgba(46, 213, 115, 0.24); border-color: rgba(46, 213, 115, 0.5); }
+#join-hint { margin-top: 8px; font-size: 10px; opacity: 0.55; text-align: center; }
+
+/* اللوبي: الغرفة كتجمع ناس، مش شاشة انتظار. */
+#lobby {
+  position: fixed;
+  left: 50%;
+  top: 46%;
+  transform: translate(-50%, -50%);
+  min-width: min(300px, 80vw);
+  padding: 16px 18px;
+  border-radius: 16px;
+  border: 1px solid rgba(46, 213, 115, 0.35);
+  background: rgba(10, 18, 26, 0.92);
+  box-shadow: 0 14px 44px rgba(0, 0, 0, 0.55);
+  text-align: center;
+  color: #e8eef6;
+  z-index: 18;
+}
+#lobby[hidden] { display: none; }
+.lobby-title { font-size: 13px; opacity: 0.8; margin-bottom: 6px; }
+#lobby-code {
+  font-family: ui-monospace, monospace;
+  font-size: 30px;
+  font-weight: 700;
+  letter-spacing: 8px;
+  color: #7ef0b0;
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: 8px;
+  background: rgba(126, 240, 176, 0.12);
+}
+#lobby-share,
+#join-create {
+  display: block;
+  width: 100%;
+  margin: 0 0 10px;
+  padding: 12px 14px;
+  font-size: 15px;
+  font-weight: 700;
+  border-radius: 10px;
+  border: 1px solid rgba(126, 240, 176, 0.55);
+  background: rgba(126, 240, 176, 0.16);
+  color: #d9ffe9;
+}
+#lobby-share:active,
+#join-create:active { background: rgba(126, 240, 176, 0.3); }
+.lobby-count { font-size: 11px; opacity: 0.6; margin-bottom: 10px; }
+.lobby-list {
+  list-style: none;
+  margin: 0 0 12px;
+  padding: 0;
+  max-height: 110px;
+  overflow-y: auto;
+  text-align: right;
+}
+.lobby-list li {
+  font-size: 12px;
+  padding: 4px 8px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.05);
+  margin-bottom: 4px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.lobby-list li.me { background: rgba(46, 213, 115, 0.18); color: #c8f7da; }
+.lobby-row { display: flex; gap: 8px; }
+.lobby-row button {
+  flex: 1;
+  padding: 8px 0;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.07);
+  color: #e8eef6;
+  font-size: 12px;
+  font-family: inherit;
+}
+#lobby-start { background: rgba(46, 213, 115, 0.26); border-color: rgba(46, 213, 115, 0.55); font-weight: 600; }
+#lobby-start[hidden] { display: none; }
+.lobby-wait {
+  margin-top: 10px;
+  padding: 7px 10px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px dashed rgba(255, 255, 255, 0.2);
+  font-size: 11px;
+  color: #ffd9a0;
+}
+.lobby-wait[hidden] { display: none; }
+.lobby-hint { margin-top: 8px; font-size: 10px; opacity: 0.55; }
+#join-name {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 8px 10px;
+  margin-bottom: 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.06);
+  color: #fff;
+  font-size: 14px;
+  text-align: center;
+  font-family: inherit;
+}
+#lobby-leave {
+  padding: 7px 16px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.07);
+  color: #e8eef6;
+  font-size: 12px;
+  font-family: inherit;
+}
+
+/* The open-rooms list: a name you tap, and the count beside it. */
+.rooms-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 150px;
+  overflow-y: auto;
+  margin-bottom: 12px;
+}
+.rooms-empty {
+  font-size: 12px;
+  opacity: 0.6;
+  padding: 8px 2px;
+}
+.room-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  padding: 12px 14px;
+  border-radius: 10px;
+  border: 1px solid rgba(126, 240, 176, 0.35);
+  background: rgba(126, 240, 176, 0.08);
+  color: #e7f7ee;
+  font-size: 16px;
+  font-weight: 600;
+  text-align: right;
+}
+.room-row:active { background: rgba(126, 240, 176, 0.24); }
+.room-count {
+  font-family: ui-monospace, monospace;
+  font-size: 13px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(126, 240, 176, 0.18);
+  color: #7ef0b0;
+}

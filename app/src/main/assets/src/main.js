@@ -1,0 +1,599 @@
+// Mini Malita - stage 1 bootstrap.
+//
+// The loop: a fixed 1/60 s physics step driven by an accumulator, and a render
+// that interpolates between the last two steps. On a 120 Hz phone the physics
+// still advances 60 times a second, so the game does not run at double speed.
+
+import { PHYS, RENDER, SOLDIER, RULES } from './config.js?v=33';
+import { createFixedLoop } from './loop.js?v=33';
+import { loadMap } from './maps.js?v=33';
+import { createSoldier, stepSoldier } from './physics.js?v=33';
+import { createCamera, updateCamera } from './camera.js?v=33';
+import { createRenderer } from './render.js?v=33';
+import { createInput } from './input.js?v=33';
+import { createHud } from './hud.js?v=33';
+import * as fx from './fx.js?v=33';
+import * as audio from './audio.js?v=33';
+import * as Weapons from './weapons.js?v=33';
+import { cycleWeapon } from './weapons.js?v=33';
+import * as Pickups from './pickups.js?v=33';
+import * as Art from './art.js?v=33';
+import * as Sprites from './sprites.js?v=33';
+import * as Bots from './bots.js?v=33';
+import * as Network from './network.js?v=33';
+import { createMenu } from './menu.js?v=33';
+
+const canvas = document.getElementById('gameCanvas');
+const map = loadMap();
+const player = createSoldier(map.spawn.x, map.spawn.y);
+const cam = createCamera(map.world);
+const renderer = createRenderer(canvas);
+
+const hud = createHud({
+  hpFill: document.getElementById('hp-fill'),
+  armourFill: document.getElementById('armour-fill'),
+  fuelFill: document.getElementById('fuel-fill'),
+  timerLabel: document.getElementById('timer-label'),
+  statusText: document.getElementById('status-text'),
+  debugText: document.getElementById('debug-text'),
+  netChip: document.getElementById('net-chip'),
+  feedBox: document.getElementById('kill-feed'),
+  weaponLabel: document.getElementById('weapon-label'),
+  ammoLabel: document.getElementById('ammo-label'),
+  grenadeLabel: document.getElementById('grenade-label'),
+  bannerBox: document.getElementById('banner'),
+});
+
+const input = createInput({
+  canvas,
+  moveZone: document.getElementById('joy-move'),
+  moveStick: document.getElementById('stick-move'),
+  aimZone: document.getElementById('joy-aim'),
+  aimStick: document.getElementById('stick-aim'),
+  jetpackButton: document.getElementById('btn-jetpack'),
+});
+
+const world = {
+  map,
+  solids: map.solids,
+  world: map.world,
+  player,
+  entities: [],
+  time: 0,
+  camera: cam,
+};
+
+Weapons.init(world);
+world.matchTimer = 15 * 60; // the match clock the HUD counts down from
+// Roster: his ruling, 10 Dec. Ten named characters, inspired by the 24 cut
+// images. The ten presets ARE the roster; the cut sprites stay in the repo as
+// the style reference the presets are drawn toward, not as selectable entries.
+Sprites.load();
+const ROSTER = [...Art.CHARACTERS];
+world.roster = ROSTER;
+world.character = ROSTER[0];
+Pickups.init(world);
+Bots.init(world);
+// A room code in the URL is the only thing that turns multiplayer on. Without
+// one the game is exactly the single-player build, and network.js keeps it that
+// way even if a room is asked for and the server cannot be reached.
+const roomFromUrl = new URLSearchParams(location.search).get('room');
+Network.init(world, roomFromUrl ? { room: roomFromUrl } : {});
+
+// The screen before the game. It opens over the world, and nothing in the world
+// moves until he presses play, so the first thing he sees is the menu.
+let paused = true;
+const menu = createMenu({
+  world,
+  onPlay: ({ cfg, mapIndex, name, presetIndex }) => {
+    const preset = ROSTER[presetIndex] || ROSTER[0];
+    world.character = { ...preset, cfg: { ...preset.cfg, ...cfg } };
+    applyMap(mapIndex);
+    paused = false;
+    hud.setStatus(`${name || preset.name} · ${world.map.name}`);
+  },
+  onRoom: ({ cfg, mapIndex, presetIndex }) => {
+    const preset = ROSTER[presetIndex] || ROSTER[0];
+    world.character = { ...preset, cfg: { ...preset.cfg, ...cfg } };
+    applyMap(mapIndex);
+    paused = false;
+    // One tap makes the room. The code goes on screen and into the link, so the
+    // friend never types anything.
+    const nameEl = document.getElementById('menu-name');
+    startRoom(null, rememberName(nameEl && nameEl.value));
+  },
+});
+menu.open();
+
+// The same thing with a thumb instead of an address bar. The button opens a
+// code field, and joining goes through the one path that already exists, so
+// nothing about the single-player page changes except one small pill.
+const joinBtn = document.getElementById('join-btn');
+const joinPanel = document.getElementById('join-panel');
+const joinCode = document.getElementById('join-code');
+const joinGo = document.getElementById('join-go');
+const joinCancel = document.getElementById('join-cancel');
+const joinHint = document.getElementById('join-hint');
+const joinName = document.getElementById('join-name');
+const lobbyEl = document.getElementById('lobby');
+const lobbyCode = document.getElementById('lobby-code');
+const lobbyCount = document.getElementById('lobby-count');
+const lobbyList = document.getElementById('lobby-list');
+const lobbyStart = document.getElementById('lobby-start');
+const lobbyLeave = document.getElementById('lobby-leave');
+const lobbyWait = document.getElementById('lobby-wait');
+const lobbyHint = document.getElementById('lobby-hint');
+
+// The name is remembered on the device, so joining a second time is one tap.
+const NAME_KEY = 'miniMalita.name';
+if (joinName) {
+  try { joinName.value = localStorage.getItem(NAME_KEY) || ''; } catch { /* private mode */ }
+}
+
+// A room code short enough to read across a room and to say out loud, from an
+// alphabet with no 0/O or 1/I in it.
+const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+
+function newCode() {
+  let out = '';
+  for (let i = 0; i < 5; i++) out += CODE_ALPHABET[Math.floor(Math.random() * CODE_ALPHABET.length)];
+  return out;
+}
+
+function rememberName(raw) {
+  const name = String(raw || '').trim().slice(0, 16) || 'player';
+  try { localStorage.setItem(NAME_KEY, name); } catch { /* private mode */ }
+  return name;
+}
+
+function roomUrl(code) {
+  const url = new URL(location.href);
+  url.searchParams.set('room', code);
+  return url.toString();
+}
+
+// Creating a room: make the code, join it, put it in the address bar so the
+// link carries it, and let the lobby show it.
+function startRoom(code, name) {
+  stopRoomsPoll();
+  const room = code || newCode();
+  Network.join(world, room, undefined, name);
+  history.replaceState(null, '', roomUrl(room));
+  showJoin(false);
+  if (lobbyHint) lobbyHint.textContent = 'ابعت اللينك لصاحبك. أول ما يدخل هيبان اسمه هنا';
+  return room;
+}
+
+function showJoin(open) {
+  if (!joinPanel) return;
+  joinPanel.hidden = !open;
+  if (open) {
+    startRoomsPoll();
+    if (joinCode) joinCode.blur(); // a list you can tap, not a keyboard first
+  } else {
+    stopRoomsPoll();
+  }
+}
+
+if (joinBtn) joinBtn.addEventListener('click', () => showJoin(joinPanel.hidden));
+if (joinCancel) joinCancel.addEventListener('click', () => showJoin(false));
+if (joinGo) {
+  joinGo.addEventListener('click', () => {
+    const code = (joinCode && joinCode.value ? joinCode.value : '')
+      .trim().replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 24);
+    if (!code) { if (joinCode) joinCode.focus(); return; }
+    const name = (joinName && joinName.value ? joinName.value : '').trim().slice(0, 16) || 'player';
+    try { localStorage.setItem(NAME_KEY, name); } catch { /* private mode */ }
+    showJoin(false);
+    Network.join(world, code, undefined, name);
+    const url = new URL(location.href);
+    url.searchParams.set('room', code);
+    history.replaceState(null, '', url);
+    if (joinHint) joinHint.textContent = 'بندور على الغرفة...';
+  });
+}
+if (joinCode) {
+  joinCode.addEventListener('keydown', (ev) => {
+    if (ev.key === 'Enter' && joinGo) joinGo.click();
+  });
+}
+
+// The open rooms, by the host's name. This is the way in: open the game, see
+// who is waiting, tap a name. The code underneath is only a fallback.
+const roomsList = document.getElementById('rooms-list');
+let roomsTimer = null;
+
+function escapeHtml(text) {
+  return String(text).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+async function refreshRooms() {
+  if (!roomsList) return;
+  let rooms = [];
+  try {
+    const res = await fetch('/rooms', { cache: 'no-store' });
+    const data = await res.json();
+    rooms = (data && data.rooms) || [];
+  } catch { rooms = []; }
+  rooms = rooms.filter((r) => r.code !== Network.roomCode());
+  roomsList.textContent = '';
+  if (!rooms.length) {
+    const empty = document.createElement('div');
+    empty.className = 'rooms-empty';
+    empty.textContent = 'مفيش غرف مفتوحة دلوقتي';
+    roomsList.appendChild(empty);
+    return;
+  }
+  for (const room of rooms) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'room-row';
+    b.innerHTML = '<span class="room-name">' + escapeHtml(room.host) + '</span>' +
+      '<span class="room-count">' + (room.count | 0) + '</span>';
+    b.addEventListener('click', () => {
+      startRoom(room.code, rememberName(joinName && joinName.value));
+    });
+    roomsList.appendChild(b);
+  }
+}
+
+function startRoomsPoll() {
+  refreshRooms();
+  if (!roomsTimer) roomsTimer = setInterval(refreshRooms, 3000);
+}
+
+function stopRoomsPoll() {
+  if (roomsTimer) { clearInterval(roomsTimer); roomsTimer = null; }
+}
+
+const joinCreate = document.getElementById('join-create');
+if (joinCreate) {
+  joinCreate.addEventListener('click', () => {
+    startRoom(null, rememberName(joinName && joinName.value));
+  });
+}
+
+// Sending the link is one tap: the phone's own share sheet when it has one
+// (WhatsApp is on it), the clipboard when it does not.
+const lobbyShare = document.getElementById('lobby-share');
+if (lobbyShare) {
+  lobbyShare.addEventListener('click', async () => {
+    const code = Network.roomCode();
+    if (!code) return;
+    const url = roomUrl(code);
+    const text = `العب معايا ميني ماليتا: كود الغرفة ${code}`;
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: 'Mini Malita', text, url });
+        return;
+      }
+      await navigator.clipboard.writeText(`${text}\n${url}`);
+      if (lobbyHint) lobbyHint.textContent = 'اللينك اتنسخ. ابعته لصاحبك';
+    } catch {
+      if (lobbyHint) lobbyHint.textContent = url;
+    }
+  });
+}
+
+// Opening a link that carries a room goes straight in. The name is the only
+// thing a first-timer gives, and only once, because it is remembered.
+try {
+  const wanted = new URLSearchParams(location.search).get('room');
+  if (wanted) {
+    const saved = (localStorage.getItem(NAME_KEY) || '').trim();
+    if (saved) {
+      startRoom(wanted, saved);
+    } else {
+      showJoin(true);
+      if (joinCode) joinCode.value = wanted;
+      if (joinHint) joinHint.textContent = 'اكتب اسمك ودوس دخول';
+      if (joinName) joinName.focus();
+    }
+  }
+} catch { /* private mode */ }
+if (lobbyLeave) {
+  lobbyLeave.addEventListener('click', () => {
+    Network.leave(world);
+    if (lobbyEl) lobbyEl.hidden = true;
+    const url = new URL(location.href);
+    url.searchParams.delete('room');
+    history.replaceState(null, '', url);
+  });
+}
+if (lobbyStart) {
+  // The admin's map choice travels with the start, so the whole room lands on
+  // the same map instead of each phone loading its own.
+  lobbyStart.addEventListener('click', () => Network.startMatch(menu.mapIndex));
+}
+fx.init(world);
+
+// Browsers keep audio asleep until the player touches the screen.
+window.addEventListener('pointerdown', () => audio.unlock(), { once: true });
+
+let grenadeQueued = false;
+const grenadeButton = document.getElementById('btn-grenade');
+if (grenadeButton) {
+  grenadeButton.addEventListener('pointerdown', (ev) => {
+    ev.preventDefault();
+    grenadeQueued = true;
+    grenadeButton.classList.add('active');
+  });
+  const release = () => grenadeButton.classList.remove('active');
+  grenadeButton.addEventListener('pointerup', release);
+  grenadeButton.addEventListener('pointercancel', release);
+}
+// Melee: his knife, one hit at 75 px. The character button that used to sit
+// here is gone: the character is chosen in the menu before the game now.
+let meleeQueued = false;
+const meleeButton = document.getElementById('btn-melee');
+if (meleeButton) {
+  meleeButton.addEventListener('pointerdown', (ev) => {
+    ev.preventDefault();
+    meleeQueued = true;
+    meleeButton.classList.add('active');
+  });
+  const release = () => meleeButton.classList.remove('active');
+  meleeButton.addEventListener('pointerup', release);
+  meleeButton.addEventListener('pointercancel', release);
+}
+const weaponButton = document.getElementById('btn-weapon');
+if (weaponButton) {
+  weaponButton.addEventListener('pointerdown', (ev) => {
+    ev.preventDefault();
+    cycleWeapon(world);
+  });
+}
+
+hud.setStatus('مرحلة 2: أسلحة وقتال');
+const mapLabel = document.getElementById('map-name');
+if (mapLabel) mapLabel.textContent = map.name;
+
+// Swapping maps: his geometry, his spawn, his pickups. The world object is the
+// one the camera, the collision code and the renderer already hold, so the map
+// size moves with it instead of being a second copy.
+function applyMap(index) {
+  const next = loadMap(index);
+  world.map = next;
+  world.solids = next.solids;
+  world.mapIndex = index;
+  if (mapLabel) mapLabel.textContent = next.name;
+  player.x = next.spawn.x;
+  player.y = next.spawn.y;
+  player.prevX = player.x;
+  player.prevY = player.y;
+  player.vx = 0;
+  player.vy = 0;
+  player.hp = player.maxHp;
+  player.dead = false;
+  Pickups.init(world);
+  Bots.init(world);
+  if (Network.isOnline()) Bots.clear(world);
+  cam.x = next.spawn.x;
+  cam.y = next.spawn.y;
+}
+
+function respawn() {
+  const spawn = (world.map && world.map.spawn) || map.spawn;
+  player.x = spawn.x;
+  player.y = spawn.y;
+  player.prevX = player.x;
+  player.prevY = player.y;
+  player.vx = 0;
+  player.vy = 0;
+  player.fuel = 1;
+  player.hp = player.maxHp;
+  player.dead = false;
+  player.fallDamage = 0;
+  player.guard = RULES.shieldSeconds; // his rule: 3 s of protection after a respawn
+  world.respawnTimer = 0;
+}
+
+// Screen position of the soldier, for mouse aim and for the render pass.
+function focusOnScreen(alpha) {
+  const px = player.prevX + (player.x - player.prevX) * alpha;
+  const py = player.prevY + (player.y - player.prevY) * alpha;
+  return {
+    x: renderer.viewW / 2 + (px - cam.x) * renderer.zoom,
+    y: renderer.viewH / 2 + (py - cam.y) * renderer.zoom,
+    px,
+    py,
+  };
+}
+
+function step(dt) {
+  if (paused) {
+    // The menu owns the screen: no physics, no bots, no match clock.
+    world.input = { moveX: 0, thrust: 0, aimAngle: player.aimAngle, firing: false, aimActive: false };
+    return;
+  }
+  const focus = focusOnScreen(1);
+  const snap = input.sample(focus.x, focus.y);
+  world.input = snap;
+
+  // In a room before the start, nobody moves: the lobby is the screen, and the
+  // input stream keeps flowing so the server's sweep knows the phone is alive.
+  if (Network.isOnline() && !Network.matchStarted()) {
+    // The lobby shows people, not bots: an empty world is the point.
+    if (world.bots && world.bots.length) Bots.clear(world);
+    grenadeQueued = false;
+    Network.update(world, dt);
+    return;
+  }
+
+  if (snap.aimActive) {
+    player.aimAngle = snap.aimAngle;
+    // while aiming the body follows the gun, not the last step
+    player.facing = Math.cos(snap.aimAngle) >= 0 ? 1 : -1;
+  } else {
+    player.aimAngle = player.facing > 0 ? 0 : Math.PI;
+    if (snap.moveX !== 0) player.facing = snap.moveX > 0 ? 1 : -1;
+  }
+
+  snap.grenade = grenadeQueued;
+  grenadeQueued = false;
+  snap.melee = meleeQueued;
+  meleeQueued = false;
+
+  stepSoldier(player, snap, world.solids, dt);
+
+  if (player.guard > 0) player.guard = Math.max(0, player.guard - dt);
+
+  world.time += dt;
+  // The match clock runs whether or not the player is waiting to respawn.
+  if (world.matchTimer > 0) world.matchTimer = Math.max(0, world.matchTimer - dt);
+  Weapons.update(world, dt);
+  Pickups.update(world, dt);
+  // A room means people: bots stand down while online and come back if the
+  // match falls back to local. Single-player never changes.
+  if (Network.isOnline()) {
+    if (world.bots && world.bots.length) Bots.clear(world);
+  } else if (!world.bots || !world.bots.length) {
+    Bots.init(world);
+  }
+  Bots.update(world, dt);
+  Network.update(world, dt);
+  fx.step(world, dt);
+  fx.stepFeed(world, dt);
+
+  if (player.dead) {
+    if (!world.respawnTimer) {
+      world.respawnTimer = RULES.respawnSeconds; // his rule: 5 s, on the simulation clock
+      world.score.deaths++;
+      fx.feed(world, 'You were killed', 'bad');
+      fx.smoke(world, player.x + player.w / 2, player.y + player.h / 2, 10, 'rgba(200,80,80,');
+    } else {
+      world.respawnTimer -= dt;
+      if (world.respawnTimer <= 0) respawn();
+    }
+  }
+}
+
+const loop = createFixedLoop(step);
+let last = performance.now() / 1000;
+let fps = 60;
+let fpsAccum = 0;
+let fpsFrames = 0;
+
+let matchWasStarted = false;
+let lastLobbyKey = '';
+
+function refreshLobby() {
+  if (!lobbyList) return;
+  const people = world.net.lobby || [];
+  if (lobbyCode) lobbyCode.textContent = Network.roomCode() || '';
+  if (lobbyCount) {
+    lobbyCount.textContent = people.length === 1
+      ? 'في الغرفة واحد لحد دلوقتي'
+      : `${people.length} في الغرفة`;
+  }
+  lobbyList.dataset.size = String(people.length);
+  lobbyList.innerHTML = '';
+  for (const p of people) {
+    const li = document.createElement('li');
+    li.textContent = p.name || 'player';
+    if (p.id === world.net.id) li.className = 'me';
+    // the admin is marked, so everyone can see who is holding the start
+    if (p.id === world.net.host) li.textContent = `★ ${li.textContent}`;
+    lobbyList.appendChild(li);
+  }
+
+  // His rule, 10 Dec: only the admin - the one who opened the room - starts
+  // the match. Everyone else waits, and sees that they are waiting.
+  const amHost = Network.isHost();
+  if (lobbyStart) lobbyStart.hidden = !amHost;
+  if (lobbyWait) {
+    lobbyWait.hidden = amHost;
+    if (!amHost) {
+      const hostName = (people.find((p) => p.id === world.net.host) || {}).name || '';
+      lobbyWait.textContent = hostName
+        ? `استنى ${hostName} يدوس ابدأ`
+        : 'استنى اللي فتح الغرفة يدوس ابدأ';
+    }
+  }
+  if (lobbyHint) {
+    lobbyHint.textContent = amHost
+      ? 'انت اللي فتحت الغرفة، ابدأ لما الكل يبقى جاهز'
+      : 'اللي فتح الغرفة بس هو اللي يبدأ';
+  }
+}
+
+function frame(nowMs) {
+  const now = nowMs / 1000;
+  const frameTime = now - last;
+  last = now;
+
+  const alpha = loop.advance(frameTime);
+  const focus = focusOnScreen(alpha);
+  updateCamera(cam, focus.px, focus.py, renderer.viewW / renderer.zoom, renderer.viewH / renderer.zoom);
+
+  renderer.draw({ player, solids: world.solids, cam, world }, alpha, frameTime);
+
+  fpsAccum += frameTime;
+  fpsFrames++;
+  if (fpsAccum >= 0.4) {
+    fps = Math.round(fpsFrames / fpsAccum);
+    fpsAccum = 0;
+    fpsFrames = 0;
+  }
+  if (Network.matchStarted() && !matchWasStarted) {
+    matchWasStarted = true;
+    if (typeof world.net.mapIndex === 'number' && world.net.mapIndex !== world.mapIndex) {
+      applyMap(world.net.mapIndex);
+    }
+    respawn();
+  } else if (!Network.isOnline()) {
+    matchWasStarted = false;
+  }
+
+  hud.update(player, fps, world, frameTime);
+
+  // Once the match is online the room chip says everything the button would,
+  // so the button steps out of the way rather than sitting on the screen.
+  if (joinBtn) joinBtn.hidden = Network.isOnline();
+
+  // The lobby is the room made visible: who is in it, by name, and the one
+  // button that starts everyone at once.
+  if (lobbyEl) {
+    const inLobby = Network.isOnline() && !Network.matchStarted();
+    lobbyEl.hidden = !inLobby;
+    if (inLobby) {
+      const people = world.net.lobby || [];
+      const key = people.map((p) => `${p.id}:${p.name}`).join('|') + `#${world.net.host || ''}`;
+      if (key !== lastLobbyKey) { lastLobbyKey = key; refreshLobby(); }
+    } else {
+      lastLobbyKey = '';
+    }
+  }
+
+  requestAnimationFrame(frame);
+}
+
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    loop.reset();
+    last = performance.now() / 1000;
+  }
+});
+
+// Handy while testing on a phone: open the browser console, or call
+// __miniGame.reset() to drop the soldier back on the spawn point.
+window.__miniGame = {
+  world,
+  menu,
+  applyMap,
+  player,
+  cam,
+  renderer,
+  input,
+  PHYS,
+  SOLDIER,
+  reset: respawn,
+  get fps() {
+    return fps;
+  },
+};
+
+requestAnimationFrame((t) => {
+  last = t / 1000;
+  frame(t);
+});
