@@ -24,6 +24,10 @@ class Discovery(
     private val gamePort: Int,
     private val discoveryPort: Int,
 ) {
+    // Every copy of the app shouts on the same port, and a phone hears its own
+    // broadcast. Without an identity the host would list its own room.
+    private val selfId = java.util.UUID.randomUUID().toString()
+
     @Volatile private var running = false
     private var socket: DatagramSocket? = null
     private var beat: Thread? = null
@@ -60,6 +64,7 @@ class Discovery(
         val name = hostName()
         while (running) {
             val payload = JSONObject()
+                .put("id", selfId)
                 .put("name", name)
                 .put("port", gamePort)
                 .put("players", 0)
@@ -91,6 +96,7 @@ class Discovery(
             if (host == "127.0.0.1") continue
             runCatching {
                 val obj = JSONObject(text)
+                if (obj.optString("id") == selfId) continue
                 val entry = JSONObject()
                     .put("name", obj.optString("name", "لاعب"))
                     .put("host", host)
