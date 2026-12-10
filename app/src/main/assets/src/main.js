@@ -209,6 +209,40 @@ function escapeHtml(text) {
 
 async function refreshRooms() {
   if (!roomsList) return;
+  // In the app there is no server on the internet: the open rooms are the
+  // phones this one has heard on the local network, and each one is an
+  // address to connect to. /peers answers only inside the app.
+  let peers = null;
+  try {
+    const pres = await fetch('/peers', { cache: 'no-store' });
+    if (pres.ok) {
+      const pdata = await pres.json();
+      peers = (pdata && pdata.peers) || [];
+    }
+  } catch { peers = null; }
+  if (peers) {
+    roomsList.textContent = '';
+    for (const peer of peers) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'room-row';
+      b.innerHTML = '<span class="room-name">' + escapeHtml(peer.name) + '</span>';
+      b.addEventListener('click', () => {
+        showJoin(false);
+        const url = 'ws://' + peer.host + ':' + (peer.port || 8787) + '/ws';
+        Network.join(world, 'lan', url, rememberName(joinName && joinName.value));
+      });
+      roomsList.appendChild(b);
+    }
+    if (!peers.length) {
+      const empty = document.createElement('div');
+      empty.className = 'rooms-empty';
+      empty.textContent = 'مفيش غرف مفتوحة دلوقتي';
+      roomsList.appendChild(empty);
+    }
+    refreshDiag(peers.length);
+    return;
+  }
   let rooms = [];
   try {
     const res = await fetch('/rooms', { cache: 'no-store' });
@@ -235,6 +269,72 @@ async function refreshRooms() {
     });
     roomsList.appendChild(b);
   }
+}
+
+// The diagnostic. It answers the one question an empty room list raises: is
+// this phone even on a local network, and is it shouting on the right address?
+// Hidden behind a tap, and shown by itself only when nothing was found, so a
+// friend joining a room never sees it.
+let diagBox = null;
+let diagLines = null;
+
+function ensureDiag() {
+  if (diagBox) return diagBox;
+  if (!joinPanel) return null;
+  diagBox = document.createElement('div');
+  diagBox.className = 'diag-box';
+  diagBox.hidden = true;
+  diagLines = document.createElement('div');
+  diagLines.className = 'diag-lines';
+  diagBox.appendChild(diagLines);
+  const toggle = document.createElement('button');
+  toggle.type = 'button';
+  toggle.className = 'diag-toggle';
+  toggle.textContent = 'معلومات الاتصال';
+  toggle.addEventListener('click', () => { diagBox.hidden = !diagBox.hidden; });
+  joinPanel.appendChild(toggle);
+  joinPanel.appendChild(diagBox);
+  return diagBox;
+}
+
+async function refreshDiag(peerCount) {
+  const box = ensureDiag();
+  if (!box) return;
+  let d = null;
+  try {
+    const res = await fetch('/diag', { cache: 'no-store' });
+    if (res.ok) d = await res.json();
+  } catch { d = null; }
+  if (!d) { box.hidden = true; return; }
+  const lines = [];
+  const server = d.server || {};
+  if (server.up) {
+    lines.push('السيرفر شغال على البورت ' + server.port);
+  } else {
+    lines.push('السيرفر مش شغال، يعني مفيش غرفة هتقدر تفتحها من الموبايل ده');
+  }
+  const ifaces = (d.interfaces || []).filter((i) => i.broadcast);
+  if (!ifaces.length) {
+    lines.push('مفيش شبكة محلية ظاهرة. لو المفروض تكون على هوت سبوت، شغّل الهوت سبوت الأول');
+  }
+  for (const i of ifaces) lines.push('شبكة ' + i.name + ': ' + i.address);
+  const disc = d.discovery || {};
+  const age = typeof disc.beaconAgeMs === 'number' ? disc.beaconAgeMs : -1;
+  if (age < 0) {
+    lines.push('الإعلان لسه ما اتبعتش');
+  } else {
+    const targets = (disc.targets || []).filter(Boolean).join(' و ');
+    lines.push('ببعت الإعلان على: ' + (targets || 'مفيش عنوان'));
+  }
+  lines.push(peerCount ? 'سمعت ' + peerCount + ' غرفة' : 'مسمعتش ولا غرفة لحد دلوقتي');
+  diagLines.textContent = '';
+  for (const line of lines) {
+    const row = document.createElement('div');
+    row.className = 'diag-line';
+    row.textContent = line;
+    diagLines.appendChild(row);
+  }
+  box.hidden = peerCount > 0;
 }
 
 function startRoomsPoll() {

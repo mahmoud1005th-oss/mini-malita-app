@@ -17,7 +17,11 @@ import java.io.IOException
  *    sends goes to the host. No physics here, so the app can never disagree
  *    with the client about how a jump lands.
  */
-class GameServer(private val context: Context, port: Int) : NanoWSD(port) {
+class GameServer(
+    private val context: Context,
+    private val port: Int,
+    private val discoveryPort: Int,
+) : NanoWSD(port) {
 
     private val sockets = mutableListOf<Ws>()
     private var host: Ws? = null
@@ -28,6 +32,13 @@ class GameServer(private val context: Context, port: Int) : NanoWSD(port) {
             // NanoWSD.serve() is what performs the upgrade handshake and then
             // calls openWebSocket(), so the request is handed straight to it.
             return super.serve(session)
+        }
+        if (uri == "/diag") {
+            // The screen a person reads out loud when the room list is empty.
+            return newFixedLengthResponse(
+                Response.Status.OK, "application/json",
+                Discovery.diagJson(port, listening, discoveryPort)
+            )
         }
         if (uri == "/peers") {
             return newFixedLengthResponse(
@@ -54,6 +65,12 @@ class GameServer(private val context: Context, port: Int) : NanoWSD(port) {
         } catch (e: IOException) {
             newFixedLengthResponse(Response.Status.NOT_FOUND, MIME_PLAINTEXT, "not found")
         }
+    }
+
+    companion object {
+        // Set by MainActivity once the socket is actually listening, so the
+        // diagnostic tells the truth about the server rather than about intent.
+        @Volatile var listening = false
     }
 
     override fun openWebSocket(handshake: IHTTPSession): WebSocket {

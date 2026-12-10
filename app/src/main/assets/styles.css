@@ -746,3 +746,8 @@ body {
   background: rgba(126, 240, 176, 0.18);
   color: #7ef0b0;
 }
+
+/* لوحة المعلومات: بتبان لوحدها لما مفيش غرف، ومخبية غير كده. */
+.diag-toggle{display:block;margin:10px auto 0;background:transparent;color:#8fa3b8;border:1px solid #2a3644;border-radius:8px;padding:6px 12px;font:13px/1.2 system-ui,sans-serif}
+.diag-box{margin:8px auto 0;max-width:420px;background:#111a24;border:1px solid #24303d;border-radius:10px;padding:10px 12px;text-align:right}
+.diag-line{color:#c8d6e4;font:13px/1.7 system-ui,-apple-system,'Segoe UI',sans-serif;direction:rtl}

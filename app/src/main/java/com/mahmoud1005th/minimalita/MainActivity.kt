@@ -28,9 +28,10 @@ class MainActivity : AppCompatActivity() {
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         hideSystemBars()
 
-        server = GameServer(this, PORT)
+        server = GameServer(this, PORT, DISCOVERY_PORT)
         try {
             server.start()
+            GameServer.listening = true
         } catch (e: Exception) {
             // A port clash should not be a black screen: the game still plays
             // alone, which is exactly what the web build does when the room
@@ -76,6 +77,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onDestroy() {
         if (::discovery.isInitialized) discovery.stop()
+        GameServer.listening = false
         if (::server.isInitialized) server.stop()
         super.onDestroy()
     }

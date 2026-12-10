@@ -65,11 +65,13 @@ class Discovery(
                 .put("players", 0)
                 .toString()
                 .toByteArray()
-            for (addr in broadcastAddresses()) {
+            val targets = broadcastAddresses()
+            for (addr in targets) {
                 runCatching {
                     s.send(DatagramPacket(payload, payload.size, addr, discoveryPort))
                 }
             }
+            noteBeacon(System.currentTimeMillis(), targets.map { it.hostAddress ?: "" })
             Thread.sleep(1000)
         }
     }
@@ -121,6 +123,59 @@ class Discovery(
 
     companion object {
         private val peers = LinkedHashMap<String, JSONObject>()
+
+        // What the diagnostic screen reads: when the last beacon went out and
+        // to which addresses, so an empty room list can say why instead of
+        // just being empty.
+        @Volatile private var lastBeaconAt = 0L
+        @Volatile private var lastTargets: List<String> = emptyList()
+
+        fun noteBeacon(at: Long, targets: List<String>) {
+            lastBeaconAt = at
+            lastTargets = targets
+        }
+
+        /** Everything the phone-side diagnostic shows, as one JSON object. */
+        fun diagJson(serverPort: Int, serverUp: Boolean, discoveryPort: Int): String {
+            val now = System.currentTimeMillis()
+            val ifaces = JSONArray()
+            runCatching {
+                for (iface in NetworkInterface.getNetworkInterfaces()) {
+                    if (!iface.isUp || iface.isLoopback) continue
+                    for (addr in iface.interfaceAddresses) {
+                        val entry = JSONObject()
+                            .put("name", iface.name)
+                            .put("address", addr.address?.hostAddress ?: "")
+                            .put("broadcast", addr.broadcast?.hostAddress ?: "")
+                        ifaces.put(entry)
+                    }
+                }
+            }
+            val targets = JSONArray()
+            for (t in lastTargets) targets.put(t)
+            val heard = JSONArray()
+            synchronized(peers) {
+                peers.entries.removeAll { now - it.value.optLong("seen") > 5000 }
+                for (entry in peers.values) {
+                    heard.put(
+                        JSONObject()
+                            .put("name", entry.optString("name"))
+                            .put("host", entry.optString("host"))
+                            .put("port", entry.optInt("port"))
+                            .put("ageMs", now - entry.optLong("seen"))
+                    )
+                }
+            }
+            return JSONObject()
+                .put("server", JSONObject().put("up", serverUp).put("port", serverPort))
+                .put("discovery", JSONObject()
+                    .put("port", discoveryPort)
+                    .put("beaconAgeMs", if (lastBeaconAt == 0L) -1 else now - lastBeaconAt)
+                    .put("targets", targets))
+                .put("interfaces", ifaces)
+                .put("peers", heard)
+                .toString()
+        }
 
         fun peersJson(): String {
             val now = System.currentTimeMillis()
