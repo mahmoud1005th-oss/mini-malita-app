@@ -25,11 +25,9 @@ class GameServer(private val context: Context, port: Int) : NanoWSD(port) {
     override fun serve(session: IHTTPSession): Response {
         val uri = session.uri ?: "/"
         if (uri == "/ws") {
-            val handshake = session.headers["upgrade"] ?: ""
-            if (!handshake.equals("websocket", ignoreCase = true)) {
-                return newFixedLengthResponse(Response.Status.BAD_REQUEST, MIME_PLAINTEXT, "expected websocket")
-            }
-            return serveWebSocket(session)
+            // NanoWSD.serve() is what performs the upgrade handshake and then
+            // calls openWebSocket(), so the request is handed straight to it.
+            return super.serve(session)
         }
         if (uri == "/peers") {
             return newFixedLengthResponse(
@@ -58,7 +56,7 @@ class GameServer(private val context: Context, port: Int) : NanoWSD(port) {
         }
     }
 
-    override fun openWebSocket(handshake: NanoWSD.IHTTPSession): WebSocket {
+    override fun openWebSocket(handshake: IHTTPSession): WebSocket {
         val socket = Ws(handshake)
         val isHost = (handshake.parms["host"] ?: "0") == "1"
         synchronized(sockets) {
@@ -68,7 +66,7 @@ class GameServer(private val context: Context, port: Int) : NanoWSD(port) {
         return socket
     }
 
-    private inner class Ws(handshake: NanoWSD.IHTTPSession) : NanoWSD.WebSocket(handshake) {
+    private inner class Ws(handshake: IHTTPSession) : NanoWSD.WebSocket(handshake) {
         override fun onOpen() {}
         override fun onClose(code: WebSocketFrame.CloseCode, reason: String?, initiatedByRemote: Boolean) {
             synchronized(sockets) {

@@ -32,7 +32,12 @@ class Discovery(
     fun start() {
         if (running) return
         running = true
-        socket = runCatching { DatagramSocket(null).apply { reuseAddress = true; bind(null, discoveryPort) } }.getOrNull()
+        socket = runCatching {
+            DatagramSocket(null).apply {
+                reuseAddress = true
+                bind(java.net.InetSocketAddress("0.0.0.0", discoveryPort))
+            }
+        }.getOrNull()
         val s = socket ?: return
         s.broadcast = true
         beat = Thread { beatLoop(s) }.also { it.isDaemon = true; it.start() }
