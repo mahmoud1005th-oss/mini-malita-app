@@ -62,7 +62,9 @@ jobs:
         run: |
           APK=app/build/outputs/apk/release/app-release.apk
           ls -l "$APK"
-          $ANDROID_HOME/build-tools/*/apksigner verify --print-certs "$APK"
+          APKSIGNER=$(ls -d "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+          echo "using $APKSIGNER"
+          "$APKSIGNER" verify --print-certs "$APK"
 
       - name: Publish the release
         uses: softprops/action-gh-release@v2
