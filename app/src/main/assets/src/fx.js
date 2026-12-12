@@ -13,7 +13,7 @@ export function shake(world, amount) {
   world.fx.shake = Math.min(16, world.fx.shake + amount);
 }
 
-export function muzzleFlash(world, x, y, angle, tint) {
+export function muzzleFlash(world, x, y, angle, tint, scale = 1) {
   if (!world.fx) init(world);
   world.fx.particles.push({
     kind: 'flash',
@@ -25,8 +25,8 @@ export function muzzleFlash(world, x, y, angle, tint) {
     max: 0.06,
     tint: tint || '#ffe9a8',
     angle,
+    size: scale,
   });
-  shake(world, 1.2);
 }
 
 export function casing(world, x, y, facing) {
@@ -84,6 +84,10 @@ export function step(world, dt) {
   const fx = world.fx;
   if (!fx) return;
   if (fx.shake > 0) fx.shake = Math.max(0, fx.shake - dt * 22);
+  if (world.camKick) {
+    world.camKick.t -= dt;
+    if (world.camKick.t <= 0) world.camKick = null;
+  }
 
   const list = fx.particles;
   for (let i = list.length - 1; i >= 0; i--) {
@@ -123,7 +127,7 @@ export function draw(ctx, world) {
       ctx.globalAlpha = t;
       ctx.fillStyle = p.tint;
       ctx.beginPath();
-      ctx.arc(p.x, p.y, 7, 0, Math.PI * 2);
+      ctx.arc(p.x, p.y, 7 * (p.size || 1), 0, Math.PI * 2);
       ctx.fill();
       ctx.globalAlpha = 1;
     } else if (p.kind === 'casing') {

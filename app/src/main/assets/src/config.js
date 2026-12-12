@@ -44,9 +44,9 @@ export const PHYS = {
   gravity: lin(1620),
   jetThrust: lin(2700),
   thrustToGravity: 2700 / 1620, // 1.667 - this ratio is the feel; tune it here
-  maxRise: lin(900),
-  takeoffPulseMin: lin(610),
-  takeoffPulseMax: lin(1150),
+  maxRise: lin(380),
+  takeoffPulseMin: lin(260),
+  takeoffPulseMax: lin(480),
   // The takeoff pulse is an impulse, so it is allowed to exceed maxRise while it
   // plays out. Sustained thrust is capped at maxRise.
   takeoffPulseWindow: plain(0.15),
@@ -56,7 +56,7 @@ export const PHYS = {
   fuelRefillGroundSeconds: plain(6.0),
   fuelRefillAirSeconds: plain(12.0),
 
-  walk: lin(420), // his number, chosen over the 160-190 px/s the reference footage reads
+  walk: lin(340), // his footage: 0.2 to 0.25 screen-widths per second
   groundAccel: lin(1900),
   groundFrictionPerTick: plain(0.8), // per 1/60 s tick, applied once per fixed step
   airFrictionPerTick: plain(0.99),

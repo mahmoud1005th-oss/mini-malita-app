@@ -30,11 +30,13 @@ export function createRenderer(canvas) {
   let viewW = canvas.clientWidth || 800;
   let viewH = canvas.clientHeight || 450;
   let sky = null;
-  // His reference: the soldier is 9.5% of the frame height. A fixed zoom cannot
-  // hold that on a phone and on a desktop at once, so the zoom follows the
-  // viewport instead.
+  // Measured off his own gameplay clips, Dec 12: the soldier is 13 px tall in a
+  // 360 px frame, 3.6% of the height, and 14 of 360 in the next clip. 9.5% was
+  // the earlier figure and it made the world scroll ~2.5x too fast on screen,
+  // which is what "flight is too fast" actually was. 6% keeps some of the old
+  // framing without the map becoming smaller than the screen.
   function zoomFor(h) {
-    const target = h * 0.095;
+    const target = h * 0.06;
     return Math.max(0.55, Math.min(2.0, target / SOLDIER.height));
   }
 
@@ -304,6 +306,11 @@ export function createRenderer(canvas) {
     ctx.translate(viewW / 2, viewH / 2);
     ctx.scale(zoom, zoom);
     const kick = world ? fx.shakeOffset(world) : { x: 0, y: 0 };
+    // The recoil push: the view moves against the aim for a moment after a shot.
+    if (world && world.camKick) {
+      kick.x += world.camKick.x;
+      kick.y += world.camKick.y;
+    }
     ctx.translate(-cam.x + kick.x, -cam.y + kick.y);
 
     // parallax hills, clamped so they never reveal the world edge

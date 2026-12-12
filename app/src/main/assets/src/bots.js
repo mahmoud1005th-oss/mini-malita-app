@@ -56,7 +56,13 @@ function spawnBot(world, i) {
   bot.hp = 100;
   bot.maxHp = 100;
   bot.dead = false;
-  bot.weapon = WEAPONS[i % WEAPONS.length]; // a pool, so they are not identical
+  // A bot fires its weapon as a bullet, so it may only carry guns that behave
+  // like guns. Melee, launchers and one-shot snipers were in this pool and a
+  // bot holding one of them killed the player with a single hit from across the
+  // map - his report, Dec 12, that he dies far faster than three hits.
+  const BOT_GUNS = WEAPONS.filter((w) => !w.explosive &&
+    !['machete', 'chainsaw', 'sniper', 'm99', 'shieldburst', 'flamethrower'].includes(w.id));
+  bot.weapon = BOT_GUNS[i % BOT_GUNS.length]; // a pool, so they are not identical
   bot.sprite = Sprites.FRAMES[(i * 5 + 3) % Sprites.FRAMES.length].id; // stable per bot
   bot.fireTimer = 1.1 + Math.random() * 1.1;
   bot.aimJitter = (Math.random() - 0.5) * 0.1;

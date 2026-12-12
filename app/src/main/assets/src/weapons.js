@@ -29,7 +29,7 @@ export const WEAPONS = [
   // Five weapons have no published number anywhere: they keep his own values and
   // are marked HIS. The Desert Eagle also keeps his numbers, because the wiki's
   // 8 damage every 0.25 s is 13 hits to kill, which is not a Desert Eagle.
-  { id: 'minieagle', name: 'Mini Eagle', damage: 34, intervalMs: 45, pellets: 1, speed: 1400, spread: 0.02, life: 0.8, tint: '#ffd166' }, // HIS, no source
+  { id: 'minieagle', name: 'Mini Eagle', damage: 33, intervalMs: 45, pellets: 1, speed: 1400, spread: 0.02, life: 0.8, tint: '#ffd166' }, // HIS, no source
   { id: 'magnum', name: 'Magnum', damage: 30, intervalMs: 600, pellets: 1, speed: 1600, spread: 0.015, life: 0.9, tint: '#f6e05e' }, // WIKI
   { id: 'uzi', name: 'Uzi', damage: 7, intervalMs: 100, pellets: 1, speed: 1500, spread: 0.06, life: 0.8, tint: '#a29bfe' }, // WIKI
   { id: 'goldeneagle', name: 'Golden Eagle', damage: 10, intervalMs: 200, pellets: 1, speed: 1600, spread: 0.012, life: 0.9, tint: '#f9ca24' }, // WIKI
@@ -42,7 +42,7 @@ export const WEAPONS = [
   { id: 'saw', name: 'Saw Gun', damage: 20, intervalMs: 1000, pellets: 1, speed: 1500, spread: 0.05, life: 0.8, tint: '#ee5253' }, // WIKI
   // Shotguns: the wiki's damage is per pellet, and its pellets-per-shot column is
   // unreadable on the page itself, so the pellet count stays ours at 3.
-  { id: 'spas12', name: 'SPAS-12', damage: 25, intervalMs: 750, pellets: 3, speed: 1300, spread: 0.11, life: 0.6, tint: '#f6ad55' }, // WIKI damage, ours 3 pellets
+  { id: 'spas12', name: 'SPAS-12', damage: 11, intervalMs: 750, pellets: 3, speed: 1300, spread: 0.11, life: 0.6, tint: '#f6ad55' }, // WIKI damage, ours 3 pellets
   { id: 'aa20', name: 'AA-20 Shotgun', damage: 8, intervalMs: 450, pellets: 3, speed: 1400, spread: 0.09, life: 0.65, tint: '#ed8936' }, // WIKI damage, ours 3 pellets
   { id: 'sniper', name: 'Sniper Rifle', damage: 75, intervalMs: 800, pellets: 1, speed: 2600, spread: 0.004, life: 1.2, tint: '#63b3ed' }, // WIKI
   { id: 'm14', name: 'M14 Sniper Rifle', damage: 36, intervalMs: 550, pellets: 1, speed: 2400, spread: 0.006, life: 1.1, tint: '#90cdf4' }, // WIKI
@@ -56,12 +56,12 @@ export const WEAPONS = [
 
   // ---------------------------------------------------------------------------
   // His own numbers, kept where the sources have nothing.
-  { id: 'deagle', name: 'Desert Eagle', damage: 34, intervalMs: 500, pellets: 1, speed: 1700, spread: 0.01, life: 0.9, tint: '#ffeaa7' }, // HIS
+  { id: 'deagle', name: 'Desert Eagle', damage: 33, intervalMs: 500, pellets: 1, speed: 1700, spread: 0.01, life: 0.9, tint: '#ffeaa7' }, // HIS
   { id: 'flame', name: 'Flamethrower', damage: 20, intervalMs: 150, pellets: 1, speed: 420, spread: 0.22, life: 0.36, tint: '#ff9f43' }, // WIKI
   { id: 'laser', name: 'Laser Rifle', damage: 6, intervalMs: 150, pellets: 1, speed: 2600, spread: 0, life: 0.7, tint: '#00d2d3' }, // WIKI (PHASR)
   { id: 'chainsaw', name: 'Chainsaw', damage: 100, intervalMs: 50, pellets: 1, speed: 700, spread: 0, life: 0.1, tint: '#ee5253' }, // HIS, no source
   { id: 'minigun', name: 'M134 Minigun', damage: 30, intervalMs: 80, pellets: 1, speed: 2000, spread: 0.14, life: 0.9, tint: '#ffa502' }, // WIKI
-  { id: 'emp', name: 'EMP Gun', damage: 34, intervalMs: 45, pellets: 1, speed: 2200, spread: 0.02, life: 0.9, tint: '#1e90ff' }, // WIKI
+  { id: 'emp', name: 'EMP Gun', damage: 33, intervalMs: 45, pellets: 1, speed: 2200, spread: 0.02, life: 0.9, tint: '#1e90ff' }, // WIKI
   { id: 'crossbow', name: 'Explosive Crossbow', damage: 100, intervalMs: 900, pellets: 1, speed: 1400, spread: 0.01, life: 1.2, tint: '#1abc9c', explosive: true, blast: 110 }, // HIS, no source
   { id: 'm99', name: 'M99 Heavy Sniper', damage: 100, intervalMs: 900, pellets: 1, speed: 3000, spread: 0.004, life: 1.4, tint: '#a3d8ff' }, // HIS, no source
 ].map((w) => ({ ...w, fireInterval: w.intervalMs / 1000 }));
@@ -146,7 +146,7 @@ export function spawnBullet(world, x, y, angle, weapon, owner) {
     life: weapon.life,
     owner,
     tint: weapon.tint,
-    bounces: 1,
+    bounces: 0, // a bullet stops at the wall; his report, Dec 12: they were ricocheting
     explosive: !!weapon.explosive,
     blast: weapon.blast || 0,
   });
@@ -159,9 +159,22 @@ function fire(world, entity, weapon, owner) {
     const jitter = (Math.random() - 0.5) * 2 * weapon.spread;
     spawnBullet(world, m.x, m.y, angle + jitter, weapon, owner);
   }
-  fx.muzzleFlash(world, m.x, m.y, angle, weapon.tint);
+  // Weight, not just a flash: his report, Dec 12, was that a shot leaves the gun
+  // with nothing behind it. The kick is the camera moving against the aim and
+  // the flash growing with the round, scaled by damage so a pistol and a sniper
+  // do not feel the same.
+  const heft = Math.min(1.6, 0.5 + weapon.damage / 45);
+  fx.muzzleFlash(world, m.x, m.y, angle, weapon.tint, heft);
+  fx.shake(world, 1.4 + weapon.damage * 0.09);
+  if (owner === 'player') {
+    world.camKick = {
+      x: -Math.cos(angle) * (3 + weapon.damage * 0.14),
+      y: -Math.sin(angle) * (3 + weapon.damage * 0.14),
+      t: 0.09,
+    };
+    audio.shot(weapon.id);
+  }
   fx.casing(world, m.cx, m.cy, entity.facing || 1);
-  if (owner === 'player') audio.shot(weapon.id);
 }
 
 function hitsEntity(x1, y1, x2, y2, e) {
@@ -426,7 +439,8 @@ export function draw(ctx, world) {
   if (!w) return;
   for (const b of w.bullets) {
     ctx.strokeStyle = b.tint;
-    ctx.lineWidth = 2;
+    // Heavier rounds leave a fatter line, so the shot has visible weight.
+    ctx.lineWidth = 1.6 + Math.min(2.2, b.damage / 30);
     ctx.beginPath();
     ctx.moveTo(b.x, b.y);
     ctx.lineTo(b.x - b.vx * 0.008, b.y - b.vy * 0.008);
