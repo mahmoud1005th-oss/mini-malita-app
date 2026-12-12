@@ -123,7 +123,9 @@ export function draw(ctx, id, x, y, facing, height) {
   const feetPad = (padBottom.get(id) || 0) * s;
   // Hide the picture's own legs and put the rig in their place. Everything
   // above the hip line is his art, drawn exactly as it is.
-  const hipY = -h * (1 - LEG_FRACTION);
+  // LEG_FRACTION is the share of the body that is legs, so the hip sits that
+  // far above the feet - not the other way round, which cut the torso off.
+  const hipY = -h * LEG_FRACTION;
   ctx.save();
   ctx.beginPath();
   ctx.rect(-w, -h * 3, w * 2, hipY + h * 3);
@@ -134,10 +136,7 @@ export function draw(ctx, id, x, y, facing, height) {
   );
   ctx.restore();
   ctx.imageSmoothingEnabled = prev;
-  if (!e.dead) {
-    drawLegRig.colors = legColors(id);
-    drawLegRig(ctx, w, hipY + h * 0.02, moving ? Math.min(0.7, 0.16 + speed / 620) : 0.05, st.phase, flying);
-  }
+  drawLegRig(ctx, w, hipY + h * 0.02, 0.05, 0, false, legColors(id));
   ctx.restore();
   return true;
 }
@@ -467,18 +466,27 @@ function legColors(id) {
   if (legColorCache[id]) return legColorCache[id];
   const f = frame(id);
   if (!f || !img) return { leg: '#39424e', boot: '#161b22' };
-  const sampleH = Math.max(1, Math.round(f.h * 0.2));
+  const sampleH = Math.max(1, Math.round(f.h * 0.26));
   const c = document.createElement('canvas');
   c.width = Math.max(1, f.w);
   c.height = sampleH;
   const cx2 = c.getContext('2d');
   cx2.drawImage(img, f.x, f.y + f.h - sampleH, f.w, sampleH, 0, 0, c.width, c.height);
   const d = cx2.getImageData(0, 0, c.width, c.height).data;
-  let r = 0, g = 0, b = 0, n = 0;
+  // The trousers are the biggest solid patch down here. Only solid pixels vote:
+  // the soft ground shadow the cut sheets left behind is mostly see-through, and
+  // averaging it in turned every leg a washed-out grey.
+  const votes = new Map();
   for (let i = 0; i < d.length; i += 4) {
-    if (d[i + 3] > 40) { r += d[i]; g += d[i + 1]; b += d[i + 2]; n += 1; }
+    if (d[i + 3] < 200) continue;
+    const k = `${d[i] >> 4},${d[i + 1] >> 4},${d[i + 2] >> 4}`;
+    const v = votes.get(k) || { n: 0, r: 0, g: 0, b: 0 };
+    v.n += 1; v.r += d[i]; v.g += d[i + 1]; v.b += d[i + 2];
+    votes.set(k, v);
   }
-  const leg = n ? `rgb(${Math.round(r / n)},${Math.round(g / n)},${Math.round(b / n)})` : '#39424e';
+  let best = null;
+  for (const v of votes.values()) if (!best || v.n > best.n) best = v;
+  const leg = best ? `rgb(${Math.round(best.r / best.n)},${Math.round(best.g / best.n)},${Math.round(best.b / best.n)})` : '#39424e';
   legColorCache[id] = { leg, boot: '#161b22' };
   return legColorCache[id];
 }
@@ -494,7 +502,12 @@ export function drawLegRig(ctx, w, hipY, swingAmp, phase, flying, colors) {
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
   ctx.strokeStyle = cols.leg;
-  ctx.lineWidth = Math.max(2.2, Math.abs(hipY) * 0.19 * thick);
+  ctx.lineWidth = Math.max(3, Math.abs(hipY) * 0.34 * thick);
+  ctx.fillStyle = cols.boot;
+  // Close the cut edge where the picture's own legs stop, so the hip reads as a
+  // waist instead of a torn-off bottom.
+  ctx.fillStyle = cols.leg;
+  ctx.fillRect(-hipW * 1.2, hipY - 1.5, hipW * 2.4, 3.4);
   ctx.fillStyle = cols.boot;
   const legs = flying
     ? [{ hip: -hipW, a: 0.55, f: 0.5 }, { hip: hipW, a: 0.3, f: 0.7 }]
@@ -513,9 +526,9 @@ export function drawLegRig(ctx, w, hipY, swingAmp, phase, flying, colors) {
     ctx.lineTo(kneeX, kneeY);
     ctx.lineTo(ankX, ankY);
     ctx.stroke();
-    const bw = Math.max(3, w * 0.15 * thick);
-    const bh = Math.max(1.8, Math.abs(hipY) * 0.13 * thick);
-    ctx.fillRect(ankX - bw / 2, ankY - bh * 0.4, bw, bh);
+    const bw = Math.max(4.5, w * 0.26 * thick);
+    const bh = Math.max(2.6, Math.abs(hipY) * 0.19 * thick);
+    ctx.fillRect(ankX - bw / 2, ankY - bh * 0.45, bw, bh);
   }
 }
 
@@ -584,10 +597,17 @@ export function drawEntity(ctx, e, x, y, height, opts = {}) {
   const onGround = !!e.onGround;
   const flying = !!opts.flying;
 
-  // stride bob and lean
-  st.phase += (speed / 60) * dt * 9;
+  // stride bob and lean. The phase only turns while he is actually walking, and
+  // both the bob and the leg swing ease toward their target, so stopping settles
+  // the body instead of snapping it.
   const moving = onGround && speed > 12;
-  const bob = moving ? Math.sin(st.phase) * 1.7 : 0;
+  if (moving) st.phase += (speed / 60) * dt * 9;
+  const bobTarget = moving ? Math.sin(st.phase) * 1.7 : 0;
+  st.bob = (st.bob || 0) + (bobTarget - (st.bob || 0)) * Math.min(1, dt * 9);
+  const bob = st.bob;
+  const swingTarget = moving ? Math.min(0.7, 0.16 + speed / 620) : 0.05;
+  if (st.swing == null) st.swing = swingTarget;
+  st.swing += (swingTarget - st.swing) * Math.min(1, dt * 8);
   const lean = moving ? Math.min(speed / 420, 1) * 0.16 : 0;
   const tilt = flying ? Math.max(-0.22, Math.min(0.22, (e.vx || 0) / 900 + (e.vy || 0) / 2200)) : 0;
 
@@ -622,10 +642,24 @@ export function drawEntity(ctx, e, x, y, height, opts = {}) {
   const prev = ctx.imageSmoothingEnabled;
   ctx.imageSmoothingEnabled = false;
   const feetPad = (padBottom.get(id) || 0) * s;
+  // His frame stays exactly as it is above the hip; below it the rig steps. The
+  // clip is the same one the layered creator bodies use, so a preset and a
+  // created character walk the same way.
+  // LEG_FRACTION is the share of the body that is legs, so the hip sits that
+  // far above the feet - not the other way round, which cut the torso off.
+  const hipY = -h * LEG_FRACTION;
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(-w * 2, -h * 4, w * 4, hipY + h * 4);
+  ctx.clip();
   ctx.drawImage(
     img, f.x, f.y, f.w, f.h,
     Math.round(-w / 2), Math.round(-h + feetPad), Math.round(w), Math.round(h),
   );
+  ctx.restore();
+  if (!(e.dead || e.hp <= 0)) {
+    drawLegRig(ctx, w, hipY + h * 0.02, st.swing, st.phase, flying, legColors(id));
+  }
   ctx.imageSmoothingEnabled = prev;
   ctx.restore();
 

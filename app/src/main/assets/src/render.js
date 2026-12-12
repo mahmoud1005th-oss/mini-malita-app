@@ -649,9 +649,22 @@ export function createRenderer(canvas) {
     let drawnByCreator = false;
     if (parts && Creator.isReady(parts)) {
       drawnByCreator = true;
+      // The creator character walks on the same rule as the sprites: the stride
+      // only turns while he is actually moving, and the bob and swing ease back
+      // to rest, so stopping settles him instead of snapping.
+      const cMoving = player.onGround && Math.abs(player.vx || 0) > 12;
+      if (cMoving) player._cphase = (player._cphase || 0) + dt * 9;
+      const cBobT = cMoving ? Math.sin(player._cphase || 0) * 1.7 : 0;
+      player._cbob = (player._cbob || 0) + (cBobT - (player._cbob || 0)) * Math.min(1, dt * 9);
+      const cSwingT = cMoving ? Math.min(0.7, 0.16 + Math.abs(player.vx || 0) / 620) : 0.05;
+      player._cswing = player._cswing == null
+        ? cSwingT
+        : player._cswing + (cSwingT - player._cswing) * Math.min(1, dt * 8);
       Creator.drawCharacter(ctx, px + (player.w || 28) / 2, py + SOLDIER.height, SOLDIER.height, parts, {
         facing: (player.facing === -1 || player.facing === 1) ? player.facing : 1,
-        phase: (world.time || 0) * 9,
+        phase: player._cphase || 0,
+        swing: player._cswing,
+        bob: player._cbob,
         flying: !!player.thrusting || !player.onGround,
         tilt: Math.max(-0.2, Math.min(0.2, (player.vx || 0) / 900)),
         dead: player.dead ? 1 : 0,
@@ -672,7 +685,7 @@ export function createRenderer(canvas) {
     // a dark halo behind the sprite for the same reason as the ground shadow
     ctx.save();
     ctx.shadowColor = 'rgba(6, 8, 12, 0.9)';
-    ctx.shadowBlur = 7;
+    ctx.shadowBlur = 4;
     const drawnAsSprite = !drawnByCreator && !!(sprId && Sprites.isReady() &&
       Sprites.drawEntity(ctx, player, px, py, SOLDIER.height, {
         dt,

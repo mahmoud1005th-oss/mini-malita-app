@@ -94,7 +94,8 @@ export function drawCharacter(ctx, x, feetY, height, parts, opts = {}) {
   // legs first, so the body sits on top of them
   const hipY = -h * 0.27;
   ctx.save();
-  drawLegRig(ctx, w, hipY, 0.12, phase, flying, { leg: '#e3b087', boot: '#232a33', thick: 1.2 });
+  const swing = opts.swing == null ? 0.12 : opts.swing;
+  drawLegRig(ctx, w, hipY, swing, phase, flying, { leg: '#e3b087', boot: '#232a33', thick: 1.2 });
   ctx.restore();
 
   // the body, with its own painted legs clipped away below the hip line
