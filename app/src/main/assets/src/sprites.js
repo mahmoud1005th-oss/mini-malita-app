@@ -236,6 +236,31 @@ const GUN_SHAPES = {
 };
 const GUN_FALLBACK = { l: 14, t: 4.0, grip: 1 };
 
+// Real weapon art for the weapons the CC0 pack covers: Kay Lousberg's 2D
+// Guns, CC0, provenance in art-src/kay-lousberg-2d-guns/LICENSE.md. The ten
+// weapons the pack has nothing for (minigun, flamethrower, laser, EMP,
+// launchers, crossbow, machete, chainsaw, shield) keep the drawn silhouettes.
+const GUN_ART = {
+  minieagle: 'pistol', goldeneagle: 'pistol3', tec9: 'pistol2', deagle: 'pistol2',
+  magnum: 'revolver',
+  uzi: 'smg2', mp5: 'smg',
+  ak47: 'assaultrifle', m4: 'assaultrifle2', tavor: 'assaultrifle2', xm8: 'assaultrifle',
+  saw: 'assaultrifle2',
+  spas12: 'shotgun', aa20: 'shotgun2',
+  sniper: 'sniper', m14: 'sniper2', m99: 'sniper2',
+};
+const gunArtCache = {};
+function gunArt(name) {
+  if (!name) return null;
+  if (!gunArtCache[name]) {
+    const img = new Image();
+    img.src = 'weapons/' + name + '.png';
+    gunArtCache[name] = img;
+  }
+  const img = gunArtCache[name];
+  return img.complete && img.naturalWidth ? img : null;
+}
+
 function gunShape(id) {
   return GUN_SHAPES[id] || GUN_FALLBACK;
 }
@@ -253,6 +278,28 @@ export function drawGun(ctx, x, y, angle, weapon, recoil) {
   ctx.lineWidth = 1.2;
   ctx.strokeStyle = '#11151c';
   ctx.lineJoin = 'round';
+  // Art first when the pack covers this weapon: the drawn shape stays as the
+  // fallback for the frames before the image is decoded and for the weapons
+  // with no sprite at all.
+  const art = gunArt(GUN_ART[id]);
+  if (art) {
+    const L = g.l * 1.05;
+    const h = L * (art.naturalHeight / art.naturalWidth);
+    ctx.drawImage(art, -L * 0.16, -h / 2, L * 1.16, h);
+    if (recoil > 0.55) {
+      const r = 3.2 + recoil * 3.4;
+      ctx.fillStyle = 'rgba(255, 236, 150, 0.95)';
+      ctx.beginPath();
+      ctx.moveTo(L, 0);
+      ctx.lineTo(L + 6, -r);
+      ctx.lineTo(L + 3, 0);
+      ctx.lineTo(L + 6, r);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.restore();
+    return;
+  }
   const box = (bx, by, bw, bh, fill) => {
     ctx.fillStyle = fill || body;
     ctx.beginPath();

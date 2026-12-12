@@ -50,11 +50,15 @@ function drawSoldierBase(targetCtx, cx, cy, scale, angle, vx, vy, isFlying, isFi
     // it stops when he stops.
     const spd = Math.abs(vx);
     const onFoot = !isFlying && Math.abs(vy) < 90;
+    const idleStand = (speed, standing) => (standing && speed < 25)
+      ? Math.sin((Date.now() / 1000) * 2.1) * 0.9
+      : 0;
     const amp = onFoot ? Math.min(0.85, 0.18 + spd / 700) : 0;
     const cadence = Math.min(3.1, 0.9 + spd / 200);
     const phase = (Date.now() / 1000) * cadence * Math.PI * 2;
     const swing = Math.sin(phase) * amp;
     const bob = onFoot ? Math.abs(Math.sin(phase)) * 2.6 * (amp / 0.85) : 0;
+    const breathe = idleStand(spd, onFoot);
 
     // At phone size a 9 px leg on his dark floor disappears, so the legs are
     // lifted a shade off his trouser colour and the boots get a lighter top
@@ -91,10 +95,22 @@ function drawSoldierBase(targetCtx, cx, cy, scale, angle, vx, vy, isFlying, isFi
       targetCtx.fillStyle = bootColor;
     };
 
-    if (isFlying) {
+    // Idle is a stance, not a frozen frame: standing still he breathes, the
+    // arms settle, and the legs stay planted slightly apart. Takeoff is its own
+    // pose: both legs snap together and trail under him as the jetpack lifts.
+    const idle = onFoot && spd < 25;
+    const takingOff = isFlying && vy < -60;
+    const breath = Math.sin((Date.now() / 1000) * 2.1) * (idle ? 1 : 0);
+    if (takingOff) {
+      drawLeg(-2.2, 0.06, 0.12);
+      drawLeg(2.2, -0.06, 0.12);
+    } else if (isFlying) {
       // Tucked back under him while the jetpack holds him up.
       drawLeg(-3.5, 0.6, 0.55);
       drawLeg(3.5, 0.28, 0.75);
+    } else if (idle) {
+      drawLeg(-4.2, 0.10, 0.05);
+      drawLeg(4.2, -0.10, 0.05);
     } else {
       drawLeg(-3.5, swing, Math.max(0, -Math.sin(phase)) * 0.8);
       drawLeg(3.5, -swing, Math.max(0, Math.sin(phase)) * 0.8);
@@ -122,7 +138,7 @@ function drawSoldierBase(targetCtx, cx, cy, scale, angle, vx, vy, isFlying, isFi
     // against his own aim.
     const recoil = isFiring ? (facingLeft ? 1.8 : -1.8) : 0;
     targetCtx.save();
-    targetCtx.translate(recoil, -bob);
+    targetCtx.translate(recoil, -bob + breathe);
 
     targetCtx.fillStyle = isBot ? "#ecf0f1" : cfg.undershirtColor;
     targetCtx.strokeStyle = "#1e272e";
@@ -393,7 +409,7 @@ const gunId = (weaponName && weaponName.id)
   : ((WEAPONS.find((w) => w.name === weaponName || w.id === weaponName) || {}).id || 'ak47');
 targetCtx.save();
 targetCtx.translate(3, 2.4);
-drawGun(targetCtx, 0, 0, 0, { id: gunId, tint: (WEAPONS.find((w) => w.id === gunId) || {}).tint }, 0);
+drawGun(targetCtx, 0, 0, 0, { id: gunId, tint: (WEAPONS.find((w) => w.id === gunId) || {}).tint }, isFiring ? 1 : 0);
 targetCtx.restore();
 targetCtx.fillStyle = isBot ? "#2c3e50" : cfg.glovesColor;
 targetCtx.strokeStyle = "#111";
