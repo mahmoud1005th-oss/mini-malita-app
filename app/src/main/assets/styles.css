@@ -751,3 +751,19 @@ body {
 .diag-toggle{display:block;margin:10px auto 0;background:transparent;color:#8fa3b8;border:1px solid #2a3644;border-radius:8px;padding:6px 12px;font:13px/1.2 system-ui,sans-serif}
 .diag-box{margin:8px auto 0;max-width:420px;background:#111a24;border:1px solid #24303d;border-radius:10px;padding:10px 12px;text-align:right}
 .diag-line{color:#c8d6e4;font:13px/1.7 system-ui,-apple-system,'Segoe UI',sans-serif;direction:rtl}
+
+/* علامة الإصابة: بتظهر لحظة ما الرصاصة تيجي في العدو. */
+#hit-marker{position:fixed;left:50%;top:50%;width:26px;height:26px;margin:-13px 0 0 -13px;pointer-events:none;opacity:0;transition:opacity .08s linear;z-index:40}
+#hit-marker.show{opacity:1}
+#hit-marker span{position:absolute;left:50%;top:50%;width:14px;height:2.5px;background:#fff;border-radius:2px}
+#hit-marker span:nth-child(1){transform:translate(-50%,-50%) rotate(45deg)}
+#hit-marker span:nth-child(2){transform:translate(-50%,-50%) rotate(-45deg)}
+#hit-marker.kill span{background:#ff5a5a;height:3.5px;width:18px}
+/* سهم اتجاه الضربة: بيلف حوالين اللاعب ويشاور على اللي ضربه. */
+#damage-arrow{position:fixed;left:50%;top:50%;color:#ff5a5a;font-size:20px;pointer-events:none;opacity:0;transition:opacity .12s linear;z-index:39;text-shadow:0 0 6px rgba(0,0,0,.6)}
+
+/* شاشة نهاية المباراة. */
+#match-result{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:rgba(10,16,24,.82);z-index:60;direction:rtl;font:16px/1.6 system-ui,sans-serif;color:#e7eef7}
+#match-result .mr-title{font-size:26px;font-weight:700;margin-bottom:6px}
+#match-result .mr-line b{color:#ffd166;font-size:20px}
+#match-result button{margin-top:14px;background:#27ae60;color:#fff;border:0;border-radius:10px;padding:12px 26px;font:16px system-ui,sans-serif}

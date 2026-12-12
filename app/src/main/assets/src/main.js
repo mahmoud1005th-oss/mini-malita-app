@@ -501,6 +501,7 @@ function focusOnScreen(alpha) {
 }
 
 function step(dt) {
+  if (world.matchOver) { fx.step(world, dt); return; }
   if (paused) {
     // The menu owns the screen: no physics, no bots, no match clock.
     world.input = { moveX: 0, thrust: 0, aimAngle: player.aimAngle, firing: false, aimActive: false };
@@ -541,6 +542,7 @@ function step(dt) {
   world.time += dt;
   // The match clock runs whether or not the player is waiting to respawn.
   if (world.matchTimer > 0) world.matchTimer = Math.max(0, world.matchTimer - dt);
+  if (world.matchTimer <= 0 && !world.matchOver) endMatch();
   Weapons.update(world, dt);
   Pickups.update(world, dt);
   // A room means people: bots stand down while online and come back if the
@@ -559,12 +561,47 @@ function step(dt) {
     if (!world.respawnTimer) {
       world.respawnTimer = RULES.respawnSeconds; // his rule: 5 s, on the simulation clock
       world.score.deaths++;
-      fx.feed(world, 'You were killed', 'bad');
+      const by = world.killedBy;
+      const withWhat = world.killedWith;
+      fx.feed(world, by ? (by + ' killed you with ' + withWhat) : 'You were killed', 'bad');
+      world.killedBy = null;
+      world.killedWith = null;
       fx.smoke(world, player.x + player.w / 2, player.y + player.h / 2, 10, 'rgba(200,80,80,');
     } else {
       world.respawnTimer -= dt;
       if (world.respawnTimer <= 0) respawn();
     }
+  }
+}
+
+// The end of a match. The real game finishes on the clock and shows where
+// everyone came; this is that moment, with the two numbers a player cares
+// about and one button to go again.
+let resultBox = null;
+
+function endMatch() {
+  world.matchOver = true;
+  if (resultBox) return;
+  resultBox = document.createElement('div');
+  resultBox.id = 'match-result';
+  const kills = (world.score && world.score.kills) || 0;
+  const deaths = (world.score && world.score.deaths) || 0;
+  resultBox.innerHTML =
+    '<div class="mr-title">خلص الوقت</div>' +
+    '<div class="mr-line">قتلت <b>' + kills + '</b></div>' +
+    '<div class="mr-line">مت <b>' + deaths + '</b></div>' +
+    '<button id="mr-again" type="button">العب تاني</button>';
+  document.body.appendChild(resultBox);
+  const again = resultBox.querySelector('#mr-again');
+  if (again) {
+    again.addEventListener('click', () => {
+      world.matchTimer = 15 * 60;
+      world.matchOver = false;
+      if (world.score) { world.score.kills = 0; world.score.deaths = 0; }
+      if (world.feed) world.feed.length = 0;
+      respawn();
+      if (resultBox) { resultBox.remove(); resultBox = null; }
+    });
   }
 }
 
@@ -652,6 +689,7 @@ function frame(nowMs) {
   }
 
   hud.update(player, fps, world, frameTime);
+  hud.updateMarks(world, frameTime);
 
   // Once the match is online the room chip says everything the button would,
   // so the button steps out of the way rather than sitting on the screen.

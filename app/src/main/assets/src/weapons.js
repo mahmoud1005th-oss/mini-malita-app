@@ -136,10 +136,12 @@ export function muzzlePoint(entity) {
   };
 }
 
-export function spawnBullet(world, x, y, angle, weapon, owner) {
+export function spawnBullet(world, x, y, angle, weapon, owner, shooterName) {
   world.weapons.bullets.push({
     x,
     y,
+    weaponName: weapon.name,
+    shooter: shooterName || (owner === 'player' ? 'You' : 'A bot'),
     // How far this round has flown, and how far it can fly at all. Damage is
     // read off that ratio, the way the real game does it.
     travel: 0,
@@ -417,12 +419,16 @@ export function update(world, dt) {
           bot.hp -= damageAtRange(b);
           fx.sparks(world, b.x, b.y, 4, '#ff6b6b', 180);
           audio.hit();
+          // A hit marker, the way the real game shows one: a small mark on the
+          // screen for a moment, so a hit is felt and not just seen.
+          world.hitMarkerT = 0.14;
+          world.hitMarkerTone = bot.hp <= 0 ? 'kill' : 'hit';
           if (bot.hp <= 0) {
             bot.dead = true;
             bot.respawnTimer = 2.5; // seconds on the simulation clock
             w.kills++;
             world.score.kills++;
-            fx.feed(world, 'You killed a bot', 'good');
+            fx.feed(world, 'You killed ' + (bot.name || 'a bot') + ' with ' + b.weaponName, 'good');
           }
           dead = true;
           break;
@@ -438,9 +444,16 @@ export function update(world, dt) {
         fx.sparks(world, b.x, b.y, 4, '#ff6b6b', 180);
         audio.hurt();
         fx.shake(world, 3);
+        // Where the shot came from, so the HUD can point at it.
+        world.lastHitFrom = {
+          angle: Math.atan2(b.vy, b.vx),
+          t: 1.0,
+        };
         if (player.hp <= 0) {
           player.hp = 0;
           player.dead = true;
+          world.killedBy = b.shooter;
+          world.killedWith = b.weaponName;
         }
         dead = true;
       }

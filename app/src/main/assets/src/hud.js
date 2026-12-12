@@ -102,5 +102,48 @@ export function createHud({
     if (statusText) statusText.textContent = text;
   }
 
-  return { update, setStatus };
+  // Hit marker and damage direction. Both are created once, lazily, and live on
+  // the body rather than inside the HUD so nothing about the rtl layout moves
+  // them.
+  let hitMark = null;
+  let damageArrow = null;
+
+  function ensureMarks() {
+    if (!hitMark) {
+      hitMark = document.createElement('div');
+      hitMark.id = 'hit-marker';
+      hitMark.innerHTML = '<span></span><span></span>';
+      document.body.appendChild(hitMark);
+    }
+    if (!damageArrow) {
+      damageArrow = document.createElement('div');
+      damageArrow.id = 'damage-arrow';
+      damageArrow.textContent = '\u25B2';
+      document.body.appendChild(damageArrow);
+    }
+  }
+
+  function updateMarks(world, dt) {
+    ensureMarks();
+    if (world.hitMarkerT > 0) {
+      world.hitMarkerT = Math.max(0, world.hitMarkerT - dt);
+      hitMark.classList.add('show');
+      hitMark.classList.toggle('kill', world.hitMarkerTone === 'kill');
+    } else {
+      hitMark.classList.remove('show', 'kill');
+    }
+    const hit = world.lastHitFrom;
+    if (hit && hit.t > 0) {
+      hit.t = Math.max(0, hit.t - dt);
+      // The arrow sits on a circle around the soldier and points back down the
+      // line the bullet came along.
+      damageArrow.style.transform =
+        `translate(-50%, -50%) rotate(${hit.angle + Math.PI / 2}rad) translateY(-92px)`;
+      damageArrow.style.opacity = String(Math.min(1, hit.t * 1.6));
+    } else if (damageArrow) {
+      damageArrow.style.opacity = '0';
+    }
+  }
+
+  return { update, setStatus, updateMarks };
 }

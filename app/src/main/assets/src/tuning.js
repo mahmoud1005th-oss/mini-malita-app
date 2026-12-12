@@ -73,6 +73,23 @@ export const TUNING = {
     damageAtMaxRange: 0.5, // multiplier at the end of the bullet's life
   },
 
+  // The real game's damage per bullet, from the Mini Militia Classic wiki stats
+  // table (v0.10.5). NOT APPLIED: the build currently gives every ordinary gun
+  // 33 so his three-hit rule holds. Applying this table is one edit in
+  // weapons.js and nothing else. At 100 health these are the hits to kill:
+  // ak47 10, uzi 7, mp5 7, tec9 10, m4 14, tavor 9, xm8 8, deagle 8,
+  // goldeneagle 10, magnum 30, minigun 30, m14 36, sniper 75, spas12 25,
+  // aa20 8, flame 20, laser 6, saw 20.
+  wikiBulletDamage: {
+    ak47: 10, uzi: 7, mp5: 7, tec9: 10, m4: 14, tavor: 9, xm8: 8,
+    deagle: 8, goldeneagle: 10, magnum: 30, minigun: 30, m14: 36,
+    sniper: 75, spas12: 25, aa20: 8, flame: 20, laser: 6, saw: 20,
+    // One-shot by his rule and by the wiki: melee, rockets, saw blades.
+    machete: 100, chainsaw: 100, rocket: 100,
+    // No wiki value: his numbers stand.
+    minieagle: 33, m99: 100, crossbow: 100, shieldburst: 50, mortar: 100, smaw: 100,
+  },
+
   // Three difficulties, each with what actually decides how deadly a bot is:
   // how long it takes to react, how badly it aims, and how far it can see.
   bots: {

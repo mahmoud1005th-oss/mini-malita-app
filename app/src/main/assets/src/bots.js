@@ -53,6 +53,7 @@ function spawnBot(world, i) {
   const spot = spots[i % spots.length];
   const bot = createSoldier(spot.x, spot.y);
   bot.isBot = true;
+  bot.name = 'Bot ' + (i + 1);
   bot.hp = 100;
   bot.maxHp = 100;
   bot.dead = false;
@@ -157,7 +158,7 @@ export function update(world, dt) {
       );
       if (clear) {
         const m = muzzlePoint(bot);
-        spawnBullet(world, m.x, m.y, m.angle + bot.aimJitter, bot.weapon, 'bot');
+        spawnBullet(world, m.x, m.y, m.angle + bot.aimJitter, bot.weapon, 'bot', bot.name);
         // His files set every gun to a 45 ms interval, which is a maxed-out mod
         // menu, not a soldier. A bot firing at 45 ms would delete him before he
         // saw it, so a bot's trigger pull is its own timer. This number is mine.
