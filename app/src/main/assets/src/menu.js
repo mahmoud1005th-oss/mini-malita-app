@@ -7,6 +7,7 @@
 // back in the same outfit instead of starting from zero.
 
 import * as Art from './art.js?v=33';
+import * as Creator from './creator.js?v=33';
 import * as Sprites from './sprites.js?v=33';
 import { MAP_NAMES } from './maps.js?v=33';
 
@@ -38,8 +39,11 @@ export function createMenu({ world, onPlay, onRoom }) {
   const ctx = canvas ? canvas.getContext('2d') : null;
 
   // The outfit is the preset plus whatever he changed on top of it.
+  // the roster the game actually plays with: every cut character plus the
+  // layered creator entry, handed in on world.roster
+  const list = (world && Array.isArray(world.roster) && world.roster.length) ? world.roster : Art.CHARACTERS;
   let presetIndex = 0;
-  let cfg = { ...Art.CHARACTERS[0].cfg };
+  let cfg = { ...list[0].cfg };
   let mapIndex = 0;
   let tab = 'chars';
 
@@ -49,10 +53,10 @@ export function createMenu({ world, onPlay, onRoom }) {
       if (!raw) return;
       const saved = JSON.parse(raw);
       if (saved && typeof saved === 'object') {
-        if (Number.isInteger(saved.presetIndex) && Art.CHARACTERS[saved.presetIndex]) {
+        if (Number.isInteger(saved.presetIndex) && list[saved.presetIndex]) {
           presetIndex = saved.presetIndex;
         }
-        if (saved.cfg && typeof saved.cfg === 'object') cfg = { ...Art.CHARACTERS[presetIndex].cfg, ...saved.cfg };
+        if (saved.cfg && typeof saved.cfg === 'object') cfg = { ...list[presetIndex].cfg, ...saved.cfg };
         if (Number.isInteger(saved.mapIndex)) mapIndex = saved.mapIndex;
       }
     } catch { /* private mode or a bad blob: the defaults stand */ }
@@ -67,6 +71,7 @@ export function createMenu({ world, onPlay, onRoom }) {
     } catch { /* private mode */ }
   }
 
+  let previewTries = 0;
   function drawPreview() {
     if (!ctx) return;
     ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -78,7 +83,19 @@ export function createMenu({ world, onPlay, onRoom }) {
     ctx.beginPath();
     ctx.ellipse(canvas.width / 2, feetY + 6, 46, 9, 0, 0, Math.PI * 2);
     ctx.fill();
-    const chosen = Art.CHARACTERS[presetIndex] || Art.CHARACTERS[0];
+    const chosen = list[presetIndex] || list[0];
+    // the pieces and the sprite atlas both decode after the first paint, so the
+    // preview asks again a few times instead of showing an empty box
+    if (previewTries < 12) {
+      previewTries++;
+      setTimeout(drawPreview, 200);
+    }
+    // the layered entry draws body + parts, exactly as the game draws him
+    if (chosen && chosen.creator) {
+      Creator.drawCharacter(ctx, canvas.width / 2, feetY, 118, chosen.creator, { facing: 1, phase: 0 });
+      if (nameEl) nameEl.textContent = `${chosen.name} · ${MAP_NAMES[mapIndex] || ''}`;
+      return;
+    }
     const asSprite = chosen && chosen.sprite && Sprites.isReady() &&
       Sprites.drawEntity(ctx, { sprite: chosen.sprite, x: 0, y: 0, w: 28, h: 59, onGround: true, vx: 0 },
         canvas.width / 2 - 14, feetY - 59, 59, { dt: 0 });
@@ -97,7 +114,7 @@ export function createMenu({ world, onPlay, onRoom }) {
         isBot: false,
       });
     }
-    if (nameEl) nameEl.textContent = `${Art.CHARACTERS[presetIndex].name} · ${MAP_NAMES[mapIndex] || ''}`;
+    if (nameEl) nameEl.textContent = `${list[presetIndex].name} · ${MAP_NAMES[mapIndex] || ''}`;
   }
 
   function chip(label, on, onClick, cls = 'chip') {
@@ -123,7 +140,7 @@ export function createMenu({ world, onPlay, onRoom }) {
     // characters
     if (panes.chars) {
       panes.chars.innerHTML = '';
-      Art.CHARACTERS.forEach((c, i) => {
+      list.forEach((c, i) => {
         panes.chars.appendChild(chip(c.name, i === presetIndex, () => {
           presetIndex = i;
           // a preset resets the outfit to that character's own, which is the
@@ -240,7 +257,7 @@ export function createMenu({ world, onPlay, onRoom }) {
       if (name) { try { localStorage.setItem(NAME_KEY, name); } catch { /* private mode */ } }
       save();
       close();
-      if (onPlay) onPlay({ presetIndex, cfg, mapIndex, name: name || Art.CHARACTERS[presetIndex].name });
+      if (onPlay) onPlay({ presetIndex, cfg, mapIndex, name: name || list[presetIndex].name });
     });
   }
   const roomBtn = document.getElementById('menu-room');
@@ -269,7 +286,7 @@ export function createMenu({ world, onPlay, onRoom }) {
     close,
     isOpen: () => !!(root && !root.hidden),
     get character() {
-      return { name: Art.CHARACTERS[presetIndex].name, cfg: { ...cfg } };
+      return { name: list[presetIndex].name, cfg: { ...cfg } };
     },
     get mapIndex() { return mapIndex; },
     get presetIndex() { return presetIndex; },

@@ -339,7 +339,7 @@ body {
 #menu-canvas { width: 150px; height: 190px; }
 #menu-char-name { font-size: 11px; color: #ffeaa7; }
 
-.menu-options { flex: 1; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.menu-options { flex: 1 1 300px; display: flex; flex-direction: column; gap: 8px; min-width: 300px; }
 
 .menu-tabs { display: flex; gap: 6px; }
 .menu-tab {
@@ -357,7 +357,8 @@ body {
 .menu-pane {
   flex: 1;
   overflow-y: auto;
-  max-height: 52vh;
+  max-height: 46vh;
+  min-height: 120px;
   display: flex;
   flex-wrap: wrap;
   gap: 6px;

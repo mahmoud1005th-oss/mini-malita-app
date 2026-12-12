@@ -13,6 +13,11 @@ import * as Sprites from './sprites.js?v=33';
 
 const SKY_TOP = '#141d2b';
 const SKY_BOTTOM = '#2b3a4d';
+let hillFar = '#a8c6d8';
+let hillNear = '#8fb2c8';
+let capColor = null;
+let earthColor = null;
+let edgeColor = '#1a1f26';
 const HILL_FAR = '#1c2a3a';
 const HILL_NEAR = '#22344a';
 const ROCK = '#3d4a5c';
@@ -209,13 +214,49 @@ export function createRenderer(canvas) {
     return '#' + out.map((v) => v.toString(16).padStart(2, '0')).join('');
   }
 
+  // A platform is stacked earth, not a slab: a body fill, a cap band along the
+  // top surface, a dark outline around the whole silhouette and a little grain
+  // on the flat faces so they are not one flat colour.
   function drawPlatform(p) {
-    ctx.fillStyle = wallColor || ROCK;
+    const body = earthColor || wallColor || ROCK;
+    const cap = capColor;
+    const capH = Math.min(9, Math.max(5, p.h * 0.34));
+    ctx.fillStyle = body;
     ctx.fillRect(p.x, p.y, p.w, p.h);
-    ctx.fillStyle = wallShade || ROCK_SHADE;
-    ctx.fillRect(p.x, p.y + Math.min(6, p.h), p.w, Math.max(0, p.h - 6));
-    ctx.fillStyle = wallTop || ROCK_TOP;
-    ctx.fillRect(p.x, p.y, p.w, Math.min(4, p.h));
+
+    // grain: a deterministic speckle so it never crawls between frames
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(p.x, p.y, p.w, p.h);
+    ctx.clip();
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.10)';
+    for (let gx = p.x + 7; gx < p.x + p.w - 3; gx += 23) {
+      for (let gy = p.y + capH + 6; gy < p.y + p.h - 3; gy += 19) {
+        const k = ((gx * 31 + gy * 17) % 7);
+        if (k < 3) ctx.fillRect(gx + k * 4, gy + k * 3, 3, 3);
+      }
+    }
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.07)';
+    for (let gx = p.x + 15; gx < p.x + p.w - 3; gx += 31) {
+      for (let gy = p.y + capH + 12; gy < p.y + p.h - 3; gy += 27) {
+        if (((gx * 13 + gy * 7) % 5) === 0) ctx.fillRect(gx, gy, 2, 2);
+      }
+    }
+    ctx.restore();
+
+    if (cap) {
+      ctx.fillStyle = cap;
+      ctx.fillRect(p.x, p.y, p.w, capH);
+      ctx.fillStyle = mixHex(cap, '#000000', 0.35);
+      ctx.fillRect(p.x, p.y + capH, p.w, 2);
+    } else {
+      ctx.fillStyle = wallTop || ROCK_TOP;
+      ctx.fillRect(p.x, p.y, p.w, Math.min(4, p.h));
+    }
+
+    ctx.strokeStyle = edgeColor;
+    ctx.lineWidth = 2;
+    ctx.strokeRect(p.x + 1, p.y + 1, Math.max(1, p.w - 2), Math.max(1, p.h - 2));
   }
 
   function drawSoldier(x, y, facing, aimAngle, thrusting) {
@@ -311,6 +352,11 @@ export function createRenderer(canvas) {
       ctx.fillRect(0, 0, viewW, viewH);
     }
     wallColor = mapStyle && mapStyle.wallColor ? mapStyle.wallColor : null;
+    capColor = mapStyle && mapStyle.capColor ? mapStyle.capColor : null;
+    earthColor = mapStyle && mapStyle.earthColor ? mapStyle.earthColor : null;
+    edgeColor = (mapStyle && mapStyle.edgeColor) || '#1a1f26';
+    hillFar = (mapStyle && mapStyle.hillFar) || '#a8c6d8';
+    hillNear = (mapStyle && mapStyle.hillNear) || '#8fb2c8';
     wallTop = wallColor ? mixHex(wallColor, '#ffffff', 0.22) : null;
     wallShade = wallColor ? mixHex(wallColor, '#000000', 0.25) : null;
 
@@ -328,7 +374,7 @@ export function createRenderer(canvas) {
     // parallax hills, clamped so they never reveal the world edge
     const farX = (cam.x - WORLD.width / 2) * 0.15;
     const nearX = (cam.x - WORLD.width / 2) * 0.3;
-    ctx.fillStyle = HILL_FAR;
+    ctx.fillStyle = hillFar;
     for (let i = -1; i < 6; i++) {
       const hx = cam.x - viewW + i * (viewW * 0.45) - farX;
       ctx.beginPath();
@@ -338,7 +384,7 @@ export function createRenderer(canvas) {
       ctx.closePath();
       ctx.fill();
     }
-    ctx.fillStyle = HILL_NEAR;
+    ctx.fillStyle = hillNear;
     for (let i = -1; i < 6; i++) {
       const hx = cam.x - viewW + i * (viewW * 0.4) - nearX;
       ctx.beginPath();
@@ -385,7 +431,22 @@ export function createRenderer(canvas) {
         dead: player.dead ? 1 : 0,
       });
     }
+    // a soft dark halo under the figure: his art is dark, the ground is mid
+    // tone, and without this he disappears into it
+    ctx.save();
+    ctx.shadowColor = 'rgba(8, 10, 14, 0.85)';
+    ctx.shadowBlur = 9;
+    ctx.fillStyle = 'rgba(8, 10, 14, 0.35)';
+    ctx.beginPath();
+    ctx.ellipse(px + (player.w || 28) / 2, py + SOLDIER.height - 2, (player.w || 28) * 0.45, 4, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
     const sprId = (ch && ch.sprite) || (Sprites.FRAMES[0] && Sprites.FRAMES[0].id);
+    // a dark halo behind the sprite for the same reason as the ground shadow
+    ctx.save();
+    ctx.shadowColor = 'rgba(6, 8, 12, 0.9)';
+    ctx.shadowBlur = 7;
     const drawnAsSprite = !drawnByCreator && !!(sprId && Sprites.isReady() &&
       Sprites.drawEntity(ctx, player, px, py, SOLDIER.height, {
         dt,
@@ -393,6 +454,7 @@ export function createRenderer(canvas) {
         firing: !!(world.weapons && world.weapons.cooldown > 0),
         weapon: Weapons.currentWeapon(world),
       }));
+    ctx.restore();
     if (!drawnAsSprite && !drawnByCreator) {
       // art.js draws in its own local units: the boots end at +25 and the hat
       // spikes reach -34, so the figure is 59 units tall with its origin at the

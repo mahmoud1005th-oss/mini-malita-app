@@ -69,13 +69,15 @@ world.matchTimer = 15 * 60; // the match clock the HUD counts down from
 // images. The ten presets ARE the roster; the cut sprites stay in the repo as
 // the style reference the presets are drawn toward, not as selectable entries.
 Sprites.load();
-const ROSTER = [...Art.CHARACTERS];
+// The creator character: his base body with a face and hair layered on it.
+const CREATOR_DEFAULT = { body: 'body2', eyes: 'eye_a', brows: 'brow_a', mouth: 'mouth_c', hair: 'hair_a', shirt: 'shirt_a', pants: 'pants_a', shoes: 'shoe_a', hat: 'hat_a', jetpack: 'jet_a' };
+// Presets: every character he has sent that is already cut, then the layered
+// character as its own entry. A sprite preset is a whole flat picture, so it
+// draws as a picture; the layered entry draws as body + parts.
+const ROSTER = [...Art.CHARACTERS, { name: 'Layered (creator)', creator: { ...CREATOR_DEFAULT }, cfg: { ...Art.CHARACTERS[0].cfg } }];
 world.roster = ROSTER;
 world.character = ROSTER[0];
 player.sprite = world.character.sprite;
-// The creator character: his base body with a face and hair layered on it.
-// This is the first layered character, on screen until the creator UI exists.
-const CREATOR_DEFAULT = { body: 'body2', eyes: 'eye_a', brows: 'brow_a', mouth: 'mouth_a', hair: 'hair_a' };
 world.character.creator = { ...CREATOR_DEFAULT };
 player.creator = { ...CREATOR_DEFAULT }; // the sprite path keys off the entity, not the roster
 Pickups.init(world);
@@ -94,7 +96,8 @@ const menu = createMenu({
   onPlay: ({ cfg, mapIndex, name, presetIndex }) => {
     const preset = ROSTER[presetIndex] || ROSTER[0];
     world.character = { ...preset, cfg: { ...preset.cfg, ...cfg } };
-    player.sprite = world.character.sprite;
+    player.sprite = preset.sprite || null;
+    player.creator = preset.creator ? { ...preset.creator } : null;
     applyMap(mapIndex);
     // Mode: bots or practice. Practice is the same match with nobody shooting
     // back, which is what a training round is in the real game.
@@ -112,7 +115,8 @@ const menu = createMenu({
   onRoom: ({ cfg, mapIndex, presetIndex }) => {
     const preset = ROSTER[presetIndex] || ROSTER[0];
     world.character = { ...preset, cfg: { ...preset.cfg, ...cfg } };
-    player.sprite = world.character.sprite;
+    player.sprite = preset.sprite || null;
+    player.creator = preset.creator ? { ...preset.creator } : null;
     applyMap(mapIndex);
     paused = false;
     // One tap makes the room. The code goes on screen and into the link, so the

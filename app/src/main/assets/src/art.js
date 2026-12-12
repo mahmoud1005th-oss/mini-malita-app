@@ -37,14 +37,30 @@ const CLASSIC_10_CHARACTERS = [
 // cut sprite; the leg rig is drawn under the picture by sprites.js. cfg stays
 // so the clothes and face tabs still have something to edit.
 const SPRITE_ROSTER = [
-    { name: "1. Sarge (الرقيب)", sprite: "ch_4edb6691_0" },
-    { name: "2. Viper (القناص)", sprite: "ch_4edb6691_1" },
-    { name: "3. Ghost (الشبح)", sprite: "ch_4edb6691_2" },
-    { name: "4. Desert (الصحراوي)", sprite: "ch_4edb6691_3" },
-    { name: "5. Cobra (النينجا)", sprite: "ch_91764d0c_0" },
-    { name: "6. Cyborg (الآلي)", sprite: "ch_91764d0c_1" },
-    { name: "7. Hazmat (الكيميائي)", sprite: "ch_91764d0c_2" },
-    { name: "8. Zombie (الزومبي)", sprite: "ch_91764d0c_3" },
+    { name: "Sarge", sprite: "ch_4edb6691_0" },
+    { name: "Viper", sprite: "ch_4edb6691_1" },
+    { name: "Ghost", sprite: "ch_4edb6691_2" },
+    { name: "Desert", sprite: "ch_4edb6691_3" },
+    { name: "Cobra", sprite: "ch_22242008_0" },
+    { name: "Cyborg", sprite: "ch_22242008_1" },
+    { name: "Hazmat", sprite: "ch_22242008_2" },
+    { name: "Zombie", sprite: "ch_22242008_3" },
+    { name: "Preset 09", sprite: "ch_6725942e_0" },
+    { name: "Preset 10", sprite: "ch_6725942e_1" },
+    { name: "Preset 11", sprite: "ch_6725942e_2" },
+    { name: "Preset 12", sprite: "ch_6725942e_3" },
+    { name: "Preset 13", sprite: "ch_91764d0c_0" },
+    { name: "Preset 14", sprite: "ch_91764d0c_1" },
+    { name: "Preset 15", sprite: "ch_91764d0c_2" },
+    { name: "Preset 16", sprite: "ch_91764d0c_3" },
+    { name: "Preset 17", sprite: "ch_a650a589_0" },
+    { name: "Preset 18", sprite: "ch_a650a589_1" },
+    { name: "Preset 19", sprite: "ch_6437b621_0" },
+    { name: "Preset 20", sprite: "ch_6437b621_1" },
+    { name: "Preset 21", sprite: "ch_d5016b64_0" },
+    { name: "Preset 22", sprite: "ch_d5016b64_1" },
+    { name: "Preset 23", sprite: "ch_6c8a2c19_0" },
+    { name: "Preset 24", sprite: "ch_6c8a2c19_1" },
 ];
 
 export const CHARACTERS = SPRITE_ROSTER.map((c) => ({ ...c, cfg: { ...DEFAULT_CFG } }));

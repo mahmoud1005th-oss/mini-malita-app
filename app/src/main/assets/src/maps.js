@@ -15,9 +15,14 @@ import { WORLD, WORLD_SCALE } from './config.js?v=33';
 
 const MAPS_DB = [
   {
-    bgTop: '#1e272e',
-    bgBottom: '#2f3640',
-    wallColor: '#576574',
+    bgTop: '#8ec9e2',
+    bgBottom: '#e8f5f9',
+    wallColor: '#7a5b3a',
+    earthColor: '#8a6a44',
+    capColor: '#5f9e3d',
+    edgeColor: '#20180f',
+    hillFar: '#b7d4e2',
+    hillNear: '#9dc0d3',
     spawn: { x: 400, y: 700 },
     world: { width: 2400, height: 1200 },
     platforms: [
@@ -336,6 +341,12 @@ export function buildMaps() {
     bgTop: m.bgTop,
     bgBottom: m.bgBottom,
     wallColor: m.wallColor,
+    // the earth skin: body, cap band, outline and the parallax hill tones
+    earthColor: m.earthColor,
+    capColor: m.capColor,
+    edgeColor: m.edgeColor,
+    hillFar: m.hillFar,
+    hillNear: m.hillNear,
     hazards: (m.hazards || []).map((h) => ({
       ...h, x: sx(h.x), y: sy(h.y), w: sx(h.w), h: sy(h.h),
     })),
