@@ -226,6 +226,11 @@ function damageAtRange(b) {
   return b.damage * (1 - (1 - floor) * t);
 }
 
+// The player's own name, as he typed it in the menu.
+function meName() {
+  try { return window.__playerName || 'You'; } catch { return 'You'; }
+}
+
 function hitsEntity(x1, y1, x2, y2, e) {
   return segmentHitsRect(x1, y1, x2, y2, e);
 }
@@ -284,7 +289,7 @@ function blastAt(world, cx, cy, radius, damage) {
         bot.respawnTimer = 2.5;
         world.weapons.kills++;
         world.score.kills++;
-        fx.feed(world, 'You blew up a bot', 'good');
+        fx.killFeed(world, meName(), bot.name || 'Bot', 'GRENADE', 'good');
       }
     }
   }
@@ -323,7 +328,7 @@ function explode(world, g) {
         bot.respawnTimer = 2.5;
         world.weapons.kills++;
         world.score.kills++;
-        fx.feed(world, 'You blew up a bot', 'good');
+        fx.killFeed(world, meName(), bot.name || 'Bot', 'GRENADE', 'good');
       }
     }
   }
@@ -386,7 +391,7 @@ export function meleeSwing(world) {
       bot.respawnTimer = 2.5;
       w.kills++;
       world.score.kills++;
-      fx.feed(world, 'You knifed a bot', 'good');
+      fx.killFeed(world, meName(), bot.name || 'Bot', 'MACHETE', 'good');
     }
   }
   return hit;
@@ -466,7 +471,7 @@ export function update(world, dt) {
             world.score.kills++;
             bot.deaths = (bot.deaths || 0) + 1;
             if (bot.weapon) Pickups.dropWeapon(world, bot.x, bot.y, bot.weapon.id);
-            fx.feed(world, 'You killed ' + (bot.name || 'a bot') + ' with ' + b.weaponName, 'good');
+            fx.killFeed(world, meName(), bot.name || 'Bot', b.weaponName, 'good');
           }
           dead = true;
           break;

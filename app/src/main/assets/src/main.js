@@ -663,7 +663,7 @@ function step(dt) {
       world.score.deaths++;
       const by = world.killedBy;
       const withWhat = world.killedWith;
-      fx.feed(world, by ? (by + ' killed you with ' + withWhat) : 'You were killed', 'bad');
+      fx.killFeed(world, by || 'Bot', window.__playerName || 'You', withWhat || 'WEAPON', 'bad');
       world.killedBy = null;
       world.killedWith = null;
       fx.smoke(world, player.x + player.w / 2, player.y + player.h / 2, 10, 'rgba(200,80,80,');

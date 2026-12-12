@@ -167,6 +167,13 @@ export function feed(world, text, tone = 'neutral') {
   if (world.feed.length > 5) world.feed.pop();
 }
 
+// One shape for every kill line: KILLER killed VICTIM [WEAPON], the weapon in
+// capitals in brackets, the way the real game prints it.
+export function killFeed(world, killer, victim, weapon, tone) {
+  const w = String(weapon || '').toUpperCase();
+  feed(world, `${killer} killed ${victim} [${w}]`, tone);
+}
+
 export function stepFeed(world, dt) {
   const list = world.feed;
   if (!list) return;

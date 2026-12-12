@@ -23,6 +23,110 @@ export function createHud({
   bannerBox,
   scoreLabel,
 }) {
+  // Team bars, health plate and ammo plate. These live in the stylesheet with
+  // absolute left/right; the numbers are filled here every frame.
+  const TEAM_NAMES = { blue: '\u0623\u0632\u0631\u0642', red: '\u0623\u062d\u0645\u0631' };
+  const ui = {
+    nameMine: document.getElementById('team-name-mine'),
+    killsMine: document.getElementById('team-kills-mine'),
+    nameTheirs: document.getElementById('team-name-theirs'),
+    killsTheirs: document.getElementById('team-kills-theirs'),
+    sil: document.getElementById('weapon-sil'),
+    ammoSil: document.getElementById('ammo-weapon'),
+    hpNumber: document.getElementById('hp-number'),
+  };
+  let lastSilId = '';
+
+  // A flat silhouette per weapon family, drawn on a small canvas. Cheap, and it
+  // never waits on an image to load.
+  function weaponFamily(id) {
+    if (!id) return 'rifle';
+    if (['minieagle', 'magnum', 'goldeneagle', 'tec9', 'deagle'].indexOf(id) >= 0) return 'pistol';
+    if (['uzi', 'mp5'].indexOf(id) >= 0) return 'smg';
+    if (['spas12', 'aa20'].indexOf(id) >= 0) return 'shotgun';
+    if (['sniper'].indexOf(id) >= 0) return 'sniper';
+    if (['minigun', 'saw', 'flamethrower', 'laser'].indexOf(id) >= 0) return 'heavy';
+    if (['rpg', 'rocket'].indexOf(id) >= 0) return 'launcher';
+    return 'rifle';
+  }
+
+  function drawSil(canvas, id) {
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    const W = canvas.width;
+    const H = canvas.height;
+    ctx.clearRect(0, 0, W, H);
+    ctx.fillStyle = '#e9eef5';
+    const fam = weaponFamily(id);
+    const rect = (x, y, w, h) => ctx.fillRect(x, y, w, h);
+    const cx = W / 2;
+    if (fam === 'pistol') {
+      rect(cx - 12, 6, 24, 6);          // slide
+      rect(cx - 10, 12, 6, 10);         // grip
+      rect(cx + 6, 12, 3, 5);           // trigger guard
+    } else if (fam === 'smg') {
+      rect(cx - 16, 7, 26, 6);          // body
+      rect(cx + 8, 9, 10, 3);           // barrel
+      rect(cx - 6, 13, 5, 9);           // magazine
+      rect(cx - 14, 13, 4, 8);          // grip
+    } else if (fam === 'shotgun') {
+      rect(cx - 18, 8, 30, 5);          // body
+      rect(cx + 10, 9, 8, 3);           // barrel
+      rect(cx - 16, 13, 12, 4);         // pump
+      rect(cx - 18, 13, 4, 7);          // stock
+    } else if (fam === 'sniper') {
+      rect(cx - 22, 10, 34, 4);         // body
+      rect(cx + 12, 11, 10, 2);         // barrel
+      rect(cx - 8, 4, 12, 4);           // scope
+      rect(cx - 18, 14, 4, 8);          // stock
+      rect(cx - 6, 14, 4, 6);           // grip
+    } else if (fam === 'heavy') {
+      rect(cx - 14, 6, 26, 12);         // drum body
+      rect(cx + 10, 9, 10, 4);          // barrel
+      rect(cx - 20, 10, 6, 4);
+      rect(cx - 6, 18, 4, 6);           // grip
+    } else if (fam === 'launcher') {
+      rect(cx - 20, 8, 34, 7);          // tube
+      rect(cx - 10, 15, 4, 7);          // grip
+      rect(cx + 8, 4, 6, 5);            // sight
+    } else {
+      rect(cx - 20, 9, 30, 5);          // body
+      rect(cx + 10, 10, 10, 3);         // barrel
+      rect(cx - 6, 14, 5, 8);           // magazine
+      rect(cx - 18, 14, 4, 6);          // grip
+      rect(cx - 22, 9, 4, 4);           // stock
+    }
+  }
+
+  function teamKills(world, team) {
+    let n = 0;
+    for (const b of world.bots || []) {
+      if ((b.team || 'red') === team) n += b.kills || 0;
+    }
+    return n;
+  }
+
+  function updateTeams(world, player) {
+    const mine = world.playerTeam || 'blue';
+    const theirs = mine === 'blue' ? 'red' : 'blue';
+    if (ui.nameMine) ui.nameMine.textContent = TEAM_NAMES[mine] || mine;
+    if (ui.nameTheirs) ui.nameTheirs.textContent = TEAM_NAMES[theirs] || theirs;
+    const score = world.score || {};
+    const myKills = teamKills(world, mine) + (score.kills || 0);
+    const theirKills = teamKills(world, theirs) + (score.deaths || 0);
+    if (ui.killsMine) ui.killsMine.textContent = String(myKills);
+    if (ui.killsTheirs) ui.killsTheirs.textContent = String(theirKills);
+    if (ui.hpNumber) ui.hpNumber.textContent = String(Math.max(0, Math.round(player.hp)));
+    const w = world.weapons ? currentWeapon(world) : null;
+    const id = w ? w.id : '';
+    if (id !== lastSilId) {
+      lastSilId = id;
+      drawSil(ui.sil, id);
+      drawSil(ui.ammoSil, id);
+    }
+  }
+
   let lastFeed = '';
   let lastBanner = '';
   let bannerTimer = 0;
@@ -31,6 +135,7 @@ export function createHud({
   let lastRoom = null;
 
   function update(player, fps, world, dt = 0) {
+    if (world) updateTeams(world, player);
     if (hpFill) {
       const pct = Math.round((player.hp / player.maxHp) * 100);
       hpFill.style.width = `${Math.max(0, pct)}%`;

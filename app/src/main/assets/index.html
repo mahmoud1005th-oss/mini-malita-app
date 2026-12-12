@@ -13,31 +13,41 @@
 
 <canvas id="gameCanvas"></canvas>
 
-<!-- HUD: the real Mini Militia layout. Health and armour top left with the kill
-     feed under them, the match timer top centre, weapon, ammo and grenades top
-     right. Positioned with absolute left/right so the page's rtl direction
-     cannot move them. -->
+<!-- HUD: the real Mini Militia layout. Team bars across the top with the round
+     timer between them, the kill feed stacked under the bars, health bottom
+     left and ammo bottom right. Every element is positioned with absolute
+     left/right because the page is rtl. -->
 <div id="hud">
-  <div class="hud-tl">
-    <div class="vitals">
+  <div id="team-bar">
+    <div class="team-plate" id="team-mine">
+      <span class="team-name" id="team-name-mine">أزرق</span>
+      <span class="team-kills" id="team-kills-mine">0</span>
+      <canvas id="weapon-sil" width="66" height="24"></canvas>
+    </div>
+    <div id="timer-plate"><span id="timer-label">15:00</span></div>
+    <div class="team-plate" id="team-theirs">
+      <span class="team-kills" id="team-kills-theirs">0</span>
+      <span class="team-name" id="team-name-theirs">أحمر</span>
+    </div>
+  </div>
+  <div id="kill-feed"></div>
+
+  <div id="health-plate">
+    <div class="hp-stack">
       <div class="vbar"><div id="hp-fill" class="vfill hp"></div></div>
-      <div class="vbar"><div id="armour-fill" class="vfill armour"></div></div>
+      <div class="vbar thin"><div id="armour-fill" class="vfill armour"></div></div>
       <div class="vbar thin"><div id="fuel-fill" class="vfill fuel"></div></div>
     </div>
-    <div id="kill-feed"></div>
+    <span id="hp-number">100</span>
   </div>
-  <div class="hud-tc">
-    <div id="timer-label">15:00</div>
-    <div id="status-text"></div>
+
+  <div id="ammo-plate">
+    <span id="ammo-label">&#8734;</span>
+    <canvas id="ammo-weapon" width="70" height="26"></canvas>
+    <span id="grenade-label" class="grenade-num">&#8734;</span>
   </div>
-  <div class="hud-tr">
-    <div id="weapon-label">Pistol</div>
-    <div class="ammo-row">
-      <span id="ammo-label">&#8734;</span>
-      <span class="grenade-icon">&#10022;</span>
-      <span id="grenade-label">&#8734;</span>
-    </div>
-  </div>
+
+  <div id="status-text"></div>
 </div>
 
 <div id="banner"></div>
