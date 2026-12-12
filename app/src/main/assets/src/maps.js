@@ -11,7 +11,7 @@
 // is built on a 2600 px wide world (his own line sets WORLD.width = 2600), so
 // the world size travels with the map instead of being one global number.
 
-import { WORLD } from './config.js?v=33';
+import { WORLD, WORLD_SCALE } from './config.js?v=33';
 
 const MAPS_DB = [
   {
@@ -233,6 +233,14 @@ const NAMES = [
   'محطة في الفضا',
 ];
 
+const SX = WORLD_SCALE.x;
+const SY = WORLD_SCALE.y;
+
+// His layouts, stretched to the real game's map size. Every rectangle, spawn and
+// pickup goes through the same two numbers, so nothing drifts out of place.
+const sx = (v) => Math.round(v * SX);
+const sy = (v) => Math.round(v * SY);
+
 export function buildMaps() {
   return MAPS_DB.map((m, i) => ({
     index: i,
@@ -240,14 +248,19 @@ export function buildMaps() {
     // The one shared world object: the camera, the collision code and the
     // renderer all read it, so a map swap has to move the same object they hold.
     world: WORLD,
-    size: m.world || { width: 2400, height: 1200 },
-    solids: m.platforms.map((p) => ({ x: p.x, y: p.y, w: p.w, h: p.h })),
-    spawn: m.spawn,
+    size: {
+      width: sx((m.world || { width: 2400 }).width),
+      height: sy((m.world || { height: 1200 }).height),
+    },
+    solids: m.platforms.map((p) => ({ x: sx(p.x), y: sy(p.y), w: sx(p.w), h: sy(p.h) })),
+    spawn: { x: sx(m.spawn.x), y: sy(m.spawn.y) },
     bgTop: m.bgTop,
     bgBottom: m.bgBottom,
     wallColor: m.wallColor,
-    hazards: (m.hazards || []).map((h) => ({ ...h })),
-    mapPickups: (m.pickups || []).map((p) => ({ ...p })),
+    hazards: (m.hazards || []).map((h) => ({
+      ...h, x: sx(h.x), y: sy(h.y), w: sx(h.w), h: sy(h.h),
+    })),
+    mapPickups: (m.pickups || []).map((p) => ({ ...p, x: sx(p.x), y: sy(p.y) })),
   }));
 }
 

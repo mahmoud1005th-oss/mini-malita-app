@@ -9,7 +9,17 @@
 
 export const TUNING = {
   soldier: { width: 28, height: 48 },
-  world: { width: 2400, height: 1200 },
+  world: {
+    width: 2400, height: 1200,
+    // His map data is authored for a 2400 x 1200 world. The real game's maps are
+    // 3520 x 2240 (55 x 35 tiles of 64 px, from the extracted Catacombs map),
+    // with a soldier 34 x 46 - almost exactly our 48. So the map is scaled to
+    // that size and the soldier is not: the same walk now crosses a map the
+    // size of the real one, which is the difference between a map you live in
+    // and a map you cross in a second.
+    scaleX: 3520 / 2400,
+    scaleY: 2240 / 1200,
+  },
 
   physics: {
     step: 1 / 60,          // fixed step, seconds

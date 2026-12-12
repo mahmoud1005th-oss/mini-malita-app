@@ -8,7 +8,8 @@
 import { TUNING } from './tuning.js';
 
 export const SOLDIER = TUNING.soldier;
-export const WORLD = TUNING.world;
+export const WORLD = { width: TUNING.world.width, height: TUNING.world.height };
+export const WORLD_SCALE = { x: TUNING.world.scaleX, y: TUNING.world.scaleY };
 
 // height / 48 - the tuning reference height
 export const SCALE = SOLDIER.height / 48;
