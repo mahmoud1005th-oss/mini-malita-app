@@ -99,6 +99,7 @@ const menu = createMenu({
     player.guard = RULES.shieldSeconds; // the same protection a respawn gives
     if (world.practice) Bots.clear(world);
     paused = false;
+    window.__playerName = name || preset.name;
     hud.setStatus(`${name || preset.name} · ${world.map.name}`);
   },
   onRoom: ({ cfg, mapIndex, presetIndex }) => {
