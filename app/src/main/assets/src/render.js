@@ -2,14 +2,14 @@
 // interpolated between the last two fixed steps so motion stays smooth on a
 // 120 Hz screen while physics still runs at 60 Hz.
 
-import { PHYS, RENDER, SOLDIER, WORLD } from './config.js?v=33';
-import * as Creator from './creator.js?v=59';
-import * as Weapons from './weapons.js?v=33';
-import * as Pickups from './pickups.js?v=33';
-import * as Bots from './bots.js?v=33';
-import * as fx from './fx.js?v=33';
-import * as Art from './art.js?v=33';
-import * as Sprites from './sprites.js?v=33';
+import { PHYS, RENDER, SOLDIER, WORLD } from './config.js?v=86';
+import * as Creator from './creator.js?v=86';
+import * as Weapons from './weapons.js?v=86';
+import * as Pickups from './pickups.js?v=86';
+import * as Bots from './bots.js?v=86';
+import * as fx from './fx.js?v=86';
+import * as Art from './art.js?v=86';
+import * as Sprites from './sprites.js?v=86';
 
 const SKY_TOP = '#141d2b';
 const SKY_BOTTOM = '#2b3a4d';
@@ -217,18 +217,211 @@ export function createRenderer(canvas) {
   // A platform is stacked earth, not a slab: a body fill, a cap band along the
   // top surface, a dark outline around the whole silhouette and a little grain
   // on the flat faces so they are not one flat colour.
+  // ---- irregular platform silhouette -----------------------------------
+  // Platforms are drawn as rock, not as rectangles: the top and bottom edges
+  // are pushed around by a hash-driven noise function seeded off the
+  // platform's own coordinates, so a given platform always draws the same
+  // shape and nothing crawls between frames. Collision is untouched - physics
+  // still uses the plain rectangle - and the drawn top edge only ever rises
+  // above the collision box, never dips below it, so the player can never be
+  // seen standing on air.
+  function hash01(a, b) {
+    let h = (a | 0) * 374761393 + (b | 0) * 668265263;
+    h = (h ^ (h >> 13)) * 1274126177;
+    return ((h ^ (h >> 16)) >>> 0) / 4294967296;
+  }
+
+  function noise01(seed, t) {
+    const i = Math.floor(t);
+    const f = t - i;
+    const a = hash01(seed, i);
+    const b = hash01(seed, i + 1);
+    const u = f * f * (3 - 2 * f);
+    return a + (b - a) * u;
+  }
+
+  const shapeCache = new Map();
+
+  function smoothRun(path, pts, moveFirst) {
+    if (moveFirst) path.moveTo(pts[0][0], pts[0][1]);
+    for (let i = 1; i < pts.length; i++) {
+      const mx = (pts[i - 1][0] + pts[i][0]) / 2;
+      const my = (pts[i - 1][1] + pts[i][1]) / 2;
+      path.quadraticCurveTo(pts[i - 1][0], pts[i - 1][1], mx, my);
+    }
+    const last = pts[pts.length - 1];
+    path.lineTo(last[0], last[1]);
+  }
+
+  function platformShape(p) {
+    const key = `${p.x | 0},${p.y | 0},${p.w | 0},${p.h | 0}`;
+    const hit = shapeCache.get(key);
+    if (hit) return hit;
+
+    const seed = (Math.abs((p.x * 7 + p.y * 13) | 0) + 17) | 0;
+    const capH = Math.min(9, Math.max(4, p.h * 0.28));
+    const topAmp = Math.max(1, Math.min(5, p.w / 30, capH * 0.5));
+    const botAmp = Math.max(1.5, Math.min(7, p.w / 22, p.h * 0.32));
+    const n = Math.max(2, Math.min(14, Math.round(p.w / 26)));
+    const tops = [];
+    const bots = [];
+    for (let i = 0; i <= n; i++) {
+      const x = p.x + (p.w * i) / n;
+      const t = (i / n) * n * 0.9 + 0.5;
+      const end = i === 0 || i === n;
+      const rise = end ? 0 : noise01(seed, t) * topAmp;
+      const dip = end ? 0 : (noise01(seed + 503, t) - 0.5) * 2 * botAmp;
+      tops.push([x, p.y - rise]);
+      bots.push([x, p.y + p.h + dip]);
+    }
+
+    const botsRev = bots.slice().reverse();
+    const sil = new Path2D();
+    smoothRun(sil, tops, true);
+    smoothRun(sil, botsRev, false);
+    sil.closePath();
+
+    const topLine = new Path2D();
+    smoothRun(topLine, tops, true);
+
+    const capTop = tops.map(([x, y]) => [x, y + 1]);
+    const capBot = tops.map(([x, y]) => [x, y + capH]).reverse();
+    const capPath = new Path2D();
+    smoothRun(capPath, capTop, true);
+    smoothRun(capPath, capBot, false);
+    capPath.closePath();
+
+    const capLine = new Path2D();
+    smoothRun(capLine, tops.map(([x, y]) => [x, y + capH]), true);
+
+    const shape = { sil, topLine, capPath, capLine, capH, tops, bots, seed };
+    if (shapeCache.size > 400) shapeCache.clear();
+    shapeCache.set(key, shape);
+    return shape;
+  }
+
+  // Pale stipple around the silhouette, in place of a heavy flat line.
+  function stippleOutline(shape, body, cap) {
+    const pale = mixHex(cap || body, '#ffffff', 0.78);
+    let k = 0;
+    // a pale dot with a thin dark rim: it reads against the pale sky and
+    // against the dark ground alike
+    const dot = (x, y, r) => {
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fillStyle = pale;
+      ctx.fill();
+      ctx.strokeStyle = edgeColor;
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    };
+    const run = (pts, side) => {
+      for (let i = 0; i < pts.length - 1; i++) {
+        const x0 = pts[i][0];
+        const y0 = pts[i][1];
+        const x1 = pts[i + 1][0];
+        const y1 = pts[i + 1][1];
+        const len = Math.hypot(x1 - x0, y1 - y0);
+        const steps = Math.max(1, Math.round(len / 13));
+        for (let s = 0; s < steps; s++) {
+          const f = (s + 0.3 + hash01(shape.seed + k, 61) * 0.4) / steps;
+          k += 1;
+          const x = x0 + (x1 - x0) * f;
+          const y = y0 + (y1 - y0) * f;
+          const r = 0.9 + hash01(shape.seed + k, 11) * 1.5;
+          k += 1;
+          const off = 0.7 + hash01(shape.seed + k, 23) * 2.0;
+          k += 1;
+          const jx = (hash01(shape.seed + k, 31) - 0.5) * 2.4;
+          k += 1;
+          dot(x + jx, y + off * side, r);
+        }
+      }
+    };
+    run(shape.tops, -1);
+    run(shape.bots, 1);
+    if (shape.capH && shape.tops.length) {
+      const y0 = shape.tops[0][1] + shape.capH;
+      const y1 = shape.bots[0][1] - 6;
+      const sides = [[shape.tops[0][0], -1], [shape.tops[shape.tops.length - 1][0], 1]];
+      for (const [sx, dir] of sides) {
+        for (let y = y0; y < y1; y += 12) {
+          const r = 0.9 + hash01(shape.seed + k, 11) * 1.2;
+          k += 1;
+          dot(sx + dir * (1.4 + hash01(shape.seed + k, 41) * 2.2), y, r);
+          k += 1;
+        }
+      }
+    }
+  }
+
+  // Static cover props: crates and barrels standing on the surface. Art only,
+  // they take no part in collision.
+  function drawCrate(cx, baseY, body) {
+    const w = 20;
+    const h = 18;
+    const x = cx - w / 2;
+    const y = baseY - h;
+    ctx.fillStyle = mixHex(body, '#d8b98a', 0.45);
+    ctx.fillRect(x, y, w, h);
+    ctx.strokeStyle = mixHex(body, '#000000', 0.55);
+    ctx.lineWidth = 1.6;
+    ctx.strokeRect(x + 0.8, y + 0.8, w - 1.6, h - 1.6);
+    ctx.beginPath();
+    ctx.moveTo(x + 2.5, y + 2.5);
+    ctx.lineTo(x + w - 2.5, y + h - 2.5);
+    ctx.moveTo(x + w - 2.5, y + 2.5);
+    ctx.lineTo(x + 2.5, y + h - 2.5);
+    ctx.stroke();
+  }
+
+  function drawBarrel(cx, baseY, body) {
+    const w = 15;
+    const h = 21;
+    const x = cx - w / 2;
+    const y = baseY - h;
+    ctx.fillStyle = mixHex(body, '#7a8b6a', 0.35);
+    ctx.beginPath();
+    ctx.moveTo(x + 1.5, y);
+    ctx.lineTo(x + w - 1.5, y);
+    ctx.lineTo(x + w, y + h);
+    ctx.lineTo(x, y + h);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = mixHex(body, '#000000', 0.55);
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(x + 1, y + 5);
+    ctx.lineTo(x + w - 1, y + 5);
+    ctx.moveTo(x + 1, y + h - 6);
+    ctx.lineTo(x + w - 1, y + h - 6);
+    ctx.stroke();
+  }
+
+  function drawPlatformProps(p, body) {
+    if (p.w < 110 || p.h < 12) return;
+    const seed = (Math.abs((p.x * 11 + p.y * 17) | 0) + 3) | 0;
+    const count = p.w > 260 ? 2 : 1;
+    for (let i = 0; i < count; i++) {
+      const cx = p.x + 34 + hash01(seed + i * 13, 5) * (p.w - 68);
+      if (hash01(seed + i * 29, 9) > 0.55) drawBarrel(cx, p.y, body);
+      else drawCrate(cx, p.y, body);
+    }
+  }
+
   function drawPlatform(p) {
     const body = earthColor || wallColor || ROCK;
-    const cap = capColor;
-    const capH = Math.min(9, Math.max(5, p.h * 0.34));
-    ctx.fillStyle = body;
-    ctx.fillRect(p.x, p.y, p.w, p.h);
+    const cap = capColor || mixHex(body, '#ffffff', 0.2);
+    const shape = platformShape(p);
+    const capH = shape.capH;
 
-    // grain: a deterministic speckle so it never crawls between frames
+    // body fill + grain, both clipped to the irregular silhouette
     ctx.save();
-    ctx.beginPath();
-    ctx.rect(p.x, p.y, p.w, p.h);
-    ctx.clip();
+    ctx.clip(shape.sil);
+    ctx.fillStyle = body;
+    ctx.fillRect(p.x - 10, p.y - 10, p.w + 20, p.h + 20);
+
     ctx.fillStyle = 'rgba(0, 0, 0, 0.10)';
     for (let gx = p.x + 7; gx < p.x + p.w - 3; gx += 23) {
       for (let gy = p.y + capH + 6; gy < p.y + p.h - 3; gy += 19) {
@@ -242,21 +435,27 @@ export function createRenderer(canvas) {
         if (((gx * 13 + gy * 7) % 5) === 0) ctx.fillRect(gx, gy, 2, 2);
       }
     }
+
+    // cap band following the top edge, with a darker seam under it
+    ctx.fillStyle = cap;
+    ctx.fill(shape.capPath);
+    ctx.strokeStyle = mixHex(cap, '#000000', 0.34);
+    ctx.lineWidth = 2;
+    ctx.stroke(shape.capLine);
     ctx.restore();
 
-    if (cap) {
-      ctx.fillStyle = cap;
-      ctx.fillRect(p.x, p.y, p.w, capH);
-      ctx.fillStyle = mixHex(cap, '#000000', 0.35);
-      ctx.fillRect(p.x, p.y + capH, p.w, 2);
-    } else {
-      ctx.fillStyle = wallTop || ROCK_TOP;
-      ctx.fillRect(p.x, p.y, p.w, Math.min(4, p.h));
-    }
-
-    ctx.strokeStyle = edgeColor;
+    // hard highlight along the top of the cap
+    ctx.strokeStyle = mixHex(cap, '#ffffff', 0.55);
     ctx.lineWidth = 2;
-    ctx.strokeRect(p.x + 1, p.y + 1, Math.max(1, p.w - 2), Math.max(1, p.h - 2));
+    ctx.stroke(shape.topLine);
+
+    // thin dark outline, then the pale stipple that carries the edge
+    ctx.strokeStyle = edgeColor;
+    ctx.lineWidth = 1.5;
+    ctx.stroke(shape.sil);
+    stippleOutline(shape, body, cap);
+
+    drawPlatformProps(p, body);
   }
 
   function drawSoldier(x, y, facing, aimAngle, thrusting) {
