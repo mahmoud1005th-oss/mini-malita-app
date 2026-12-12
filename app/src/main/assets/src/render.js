@@ -461,7 +461,9 @@ export function createRenderer(canvas) {
     }
 
     // his own name over his head, so his soldier is never mistaken for a bot
-    const selfTag = (world.playerName || (world.player && world.player.name) || window.__playerName || '').toString();
+    // No name over a dead body: the dropped weapon's label lands in the same
+    // place and the two stacked into one unreadable smear.
+    const selfTag = player.dead ? '' : (world.playerName || (world.player && world.player.name) || window.__playerName || '').toString();
     if (selfTag) {
       ctx.font = 'bold 9px system-ui, sans-serif';
       ctx.textAlign = 'center';

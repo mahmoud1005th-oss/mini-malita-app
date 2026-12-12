@@ -150,9 +150,9 @@ export function draw(ctx, world) {
       ctx.textAlign = 'center';
       ctx.lineWidth = 3;
       ctx.strokeStyle = 'rgba(0,0,0,0.8)';
-      ctx.strokeText(w.name, 0, -12);
+      ctx.strokeText(w.name, 0, -20);
       ctx.fillStyle = '#eef3fa';
-      ctx.fillText(w.name, 0, -12);
+      ctx.fillText(w.name, 0, -20);
       ctx.textAlign = 'left';
       ctx.restore();
       continue;

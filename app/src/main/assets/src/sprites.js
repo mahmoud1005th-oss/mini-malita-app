@@ -121,11 +121,23 @@ export function draw(ctx, id, x, y, facing, height) {
   const w = f.w * s;
   const h = f.h * s;
   const feetPad = (padBottom.get(id) || 0) * s;
+  // Hide the picture's own legs and put the rig in their place. Everything
+  // above the hip line is his art, drawn exactly as it is.
+  const hipY = -h * (1 - LEG_FRACTION);
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(-w, -h * 3, w * 2, hipY + h * 3);
+  ctx.clip();
   ctx.drawImage(
     img, f.x, f.y, f.w, f.h,
     Math.round(-w / 2), Math.round(-h + feetPad), Math.round(w), Math.round(h),
   );
+  ctx.restore();
   ctx.imageSmoothingEnabled = prev;
+  if (!e.dead) {
+    drawLegRig.colors = legColors(id);
+    drawLegRig(ctx, w, hipY + h * 0.02, moving ? Math.min(0.7, 0.16 + speed / 620) : 0.05, st.phase, flying);
+  }
   ctx.restore();
   return true;
 }
@@ -444,6 +456,68 @@ export function drawGun(ctx, x, y, angle, weapon, recoil) {
 
 // Draw a whole character: animated body plus the gun in its hand.
 // x,y are the hitbox top-left, exactly what the physics collides with.
+// His characters are single-pose pictures: the legs are painted into the
+// picture, so a bot could only ever slide. He asked for the simple Mini Militia
+// walk, so the picture's own legs are hidden below the hip line and a two-bone
+// rig is drawn in their place: hip, knee, ankle and boot, swinging with speed
+// the way the player's rig does. His art above the hip is untouched.
+const LEG_FRACTION = 0.27; // how much of the sprite height is legs
+const legColorCache = {};
+function legColors(id) {
+  if (legColorCache[id]) return legColorCache[id];
+  const f = frame(id);
+  if (!f || !img) return { leg: '#39424e', boot: '#161b22' };
+  const sampleH = Math.max(1, Math.round(f.h * 0.2));
+  const c = document.createElement('canvas');
+  c.width = Math.max(1, f.w);
+  c.height = sampleH;
+  const cx2 = c.getContext('2d');
+  cx2.drawImage(img, f.x, f.y + f.h - sampleH, f.w, sampleH, 0, 0, c.width, c.height);
+  const d = cx2.getImageData(0, 0, c.width, c.height).data;
+  let r = 0, g = 0, b = 0, n = 0;
+  for (let i = 0; i < d.length; i += 4) {
+    if (d[i + 3] > 40) { r += d[i]; g += d[i + 1]; b += d[i + 2]; n += 1; }
+  }
+  const leg = n ? `rgb(${Math.round(r / n)},${Math.round(g / n)},${Math.round(b / n)})` : '#39424e';
+  legColorCache[id] = { leg, boot: '#161b22' };
+  return legColorCache[id];
+}
+
+// Drawn inside the entity's transform: the origin is between the feet, up is
+// negative y. hipY is where the picture's legs start.
+function drawLegRig(ctx, w, hipY, swingAmp, phase, flying) {
+  const cols = drawLegRig.colors || { leg: '#39424e', boot: '#161b22' };
+  const hipW = w * 0.17;
+  const thigh = Math.abs(hipY) * 0.55;
+  const shin = Math.abs(hipY) * 0.45;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.strokeStyle = cols.leg;
+  ctx.lineWidth = Math.max(2.2, Math.abs(hipY) * 0.19);
+  ctx.fillStyle = cols.boot;
+  const legs = flying
+    ? [{ hip: -hipW, a: 0.55, f: 0.5 }, { hip: hipW, a: 0.3, f: 0.7 }]
+    : [
+      { hip: -hipW, a: swingAmp, f: Math.max(0, -Math.sin(phase)) * 0.7 },
+      { hip: hipW, a: -swingAmp, f: Math.max(0, Math.sin(phase)) * 0.7 },
+    ];
+  for (const L of legs) {
+    const kneeX = L.hip + Math.sin(L.a) * thigh;
+    const kneeY = hipY + Math.cos(L.a) * thigh;
+    const sa = L.a - L.f * 0.6;
+    const ankX = kneeX + Math.sin(sa) * shin;
+    const ankY = kneeY + Math.cos(sa) * shin;
+    ctx.beginPath();
+    ctx.moveTo(L.hip, hipY);
+    ctx.lineTo(kneeX, kneeY);
+    ctx.lineTo(ankX, ankY);
+    ctx.stroke();
+    const bw = Math.max(3, w * 0.15);
+    const bh = Math.max(1.8, Math.abs(hipY) * 0.13);
+    ctx.fillRect(ankX - bw / 2, ankY - bh * 0.4, bw, bh);
+  }
+}
+
 export function drawEntity(ctx, e, x, y, height, opts = {}) {
   const id = e.sprite;
   const f = id && frame(id);
