@@ -183,7 +183,8 @@ function newCode() {
 
 function rememberName(raw) {
   const name = String(raw || '').trim().slice(0, 16) || 'player';
-  try { localStorage.setItem(NAME_KEY, name); } catch { /* private mode */ }
+  try { localStorage.setItem(NAME_KEY, name);
+    if (typeof world !== 'undefined' && world) world.playerName = name; } catch { /* private mode */ }
   return name;
 }
 
@@ -224,7 +225,8 @@ if (joinGo) {
       .trim().replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 24);
     if (!code) { if (joinCode) joinCode.focus(); return; }
     const name = (joinName && joinName.value ? joinName.value : '').trim().slice(0, 16) || 'player';
-    try { localStorage.setItem(NAME_KEY, name); } catch { /* private mode */ }
+    try { localStorage.setItem(NAME_KEY, name);
+    if (typeof world !== 'undefined' && world) world.playerName = name; } catch { /* private mode */ }
     showJoin(false);
     Network.join(world, code, undefined, name);
     const url = new URL(location.href);
