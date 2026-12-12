@@ -53,14 +53,14 @@ const SPRITE_ROSTER = [
     { name: "Preset 14", sprite: "ch_91764d0c_1" },
     { name: "Preset 15", sprite: "ch_91764d0c_2" },
     { name: "Preset 16", sprite: "ch_91764d0c_3" },
-    { name: "Preset 17", sprite: "ch_a650a589_0" },
-    { name: "Preset 18", sprite: "ch_a650a589_1" },
-    { name: "Preset 19", sprite: "ch_6437b621_0" },
-    { name: "Preset 20", sprite: "ch_6437b621_1" },
-    { name: "Preset 21", sprite: "ch_d5016b64_0" },
-    { name: "Preset 22", sprite: "ch_d5016b64_1" },
-    { name: "Preset 23", sprite: "ch_6c8a2c19_0" },
-    { name: "Preset 24", sprite: "ch_6c8a2c19_1" },
+    { name: "Preset 17", sprite: "ch_a650a589_00" },
+    { name: "Preset 18", sprite: "ch_a650a589_10" },
+    { name: "Preset 19", sprite: "ch_6437b621_00" },
+    { name: "Preset 20", sprite: "ch_6437b621_10" },
+    { name: "Preset 21", sprite: "ch_d5016b64_00" },
+    { name: "Preset 22", sprite: "ch_d5016b64_10" },
+    { name: "Preset 23", sprite: "ch_6c8a2c19_00" },
+    { name: "Preset 24", sprite: "ch_6c8a2c19_10" },
 ];
 
 export const CHARACTERS = SPRITE_ROSTER.map((c) => ({ ...c, cfg: { ...DEFAULT_CFG } }));

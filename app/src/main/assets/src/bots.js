@@ -36,10 +36,21 @@ function spawnsFromMap(world) {
     return ledges.reduce((best, p) =>
       Math.abs(p.x + p.w / 2 - want) < Math.abs(best.x + best.w / 2 - want) ? p : best, ledges[0]);
   });
-  return picks.map((p) => ({
+  // Two points per ledge, offset along it, so six bots get six places to stand
+  // instead of sharing three. The pairs are ordered so the teams alternate:
+  // index 0 and 3 share a ledge, 1 and 4, 2 and 5 - one of each colour each.
+  const points = picks.map((p) => ({
     x: Math.round(p.x + p.w / 2 - 14),
     y: Math.round(p.y - 48),
   }));
+  for (const p of picks) {
+    const off = Math.min(240, Math.max(90, p.w * 0.32));
+    points.push({
+      x: Math.round(p.x + p.w / 2 + off - 14),
+      y: Math.round(p.y - 48),
+    });
+  }
+  return points;
 }
 
 export function init(world) {
@@ -75,7 +86,19 @@ function spawnBot(world, i) {
   }
   const enemies = (world.bots || []).filter((b) => b && b.team && b.team !== team && !b.dead && b.hp > 0);
   const others = (world.bots || []).filter((b) => b && !b.dead && b.hp > 0);
-  if (enemies.length) {
+
+  if (spots.length >= 6) {
+    // Its own place, not a shared one: walk the table from this bot's index and
+    // take the first point no living body is standing on.
+    for (let k = 0; k < spots.length; k++) {
+      const cand = spots[(i + k) % spots.length];
+      let taken = false;
+      for (const o of others) {
+        if (Math.hypot(cand.x - o.x, cand.y - o.y) < 90) { taken = true; break; }
+      }
+      if (!taken) { spot = cand; break; }
+    }
+  } else if (enemies.length) {
     let best = null;
     let bestD = Infinity;
     for (const cand of spots) {
@@ -168,6 +191,16 @@ export function clear(world) {
   world.bots = [];
 }
 
+// The platform this bot is standing on, found from its feet.
+function groundUnder(bot, solids) {
+  const cx = bot.x + bot.w / 2;
+  const feet = bot.y + bot.h;
+  for (const s of solids || []) {
+    if (cx > s.x && cx < s.x + s.w && Math.abs(feet - s.y) < 10) return s;
+  }
+  return null;
+}
+
 export function update(world, dt) {
   const player = world.player;
   const bots = world.bots || [];
@@ -245,7 +278,28 @@ export function update(world, dt) {
     // above it. Climbing whenever the line was blocked pinned both bots to the
     // ceiling of the map, where they hovered and never fired.
     const dyT = ty - (bot.y + bot.h / 2);
-    if (inRange && clearLine) {
+
+    // The enemy is below: drop in on him the way a player would. Walk to the
+    // edge of this ledge that is nearer to him and step off; gravity does the
+    // rest, and while falling the bot steers instead of climbing.
+    if (dyT > 90) {
+      if (bot.onGround) {
+        const ledge = groundUnder(bot, world.solids);
+        if (ledge) {
+          const cx = bot.x + bot.w / 2;
+          const leftD = Math.abs(tx - ledge.x) + Math.abs(cx - ledge.x) * 0.2;
+          const rightD = Math.abs(tx - (ledge.x + ledge.w)) + Math.abs(cx - (ledge.x + ledge.w)) * 0.2;
+          input.moveX = leftD < rightD ? -1 : 1;
+          input.thrust = 0;
+        } else {
+          input.moveX = Math.sign(dx);
+          input.thrust = 0;
+        }
+      } else {
+        input.moveX = Math.sign(dx);
+        input.thrust = 0;
+      }
+    } else if (inRange && clearLine) {
       // Hold: keep the distance that makes the shot land, drift back if the
       // enemy is on top of the bot.
       input.moveX = dist < 150 ? -Math.sign(dx) : 0;
