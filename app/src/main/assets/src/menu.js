@@ -7,6 +7,7 @@
 // back in the same outfit instead of starting from zero.
 
 import * as Art from './art.js?v=33';
+import * as Sprites from './sprites.js?v=33';
 import { MAP_NAMES } from './maps.js?v=33';
 
 const KEY = 'miniMalita.avatar';
@@ -77,19 +78,25 @@ export function createMenu({ world, onPlay, onRoom }) {
     ctx.beginPath();
     ctx.ellipse(canvas.width / 2, feetY + 6, 46, 9, 0, 0, Math.PI * 2);
     ctx.fill();
-    Art.drawSoldier(ctx, {
-      x: canvas.width / 2,
-      y: hipY,
-      scale: s,
-      angle: 0,
-      vx: 0,
-      vy: 0,
-      flying: false,
-      firing: false,
-      weapon: null,
-      cfg,
-      isBot: false,
-    });
+    const chosen = Art.CHARACTERS[presetIndex] || Art.CHARACTERS[0];
+    const asSprite = chosen && chosen.sprite && Sprites.isReady() &&
+      Sprites.drawEntity(ctx, { sprite: chosen.sprite, x: 0, y: 0, w: 28, h: 59, onGround: true, vx: 0 },
+        canvas.width / 2 - 14, feetY - 59, 59, { dt: 0 });
+    if (!asSprite) {
+      Art.drawSoldier(ctx, {
+        x: canvas.width / 2,
+        y: hipY,
+        scale: s,
+        angle: 0,
+        vx: 0,
+        vy: 0,
+        flying: false,
+        firing: false,
+        weapon: null,
+        cfg,
+        isBot: false,
+      });
+    }
     if (nameEl) nameEl.textContent = `${Art.CHARACTERS[presetIndex].name} · ${MAP_NAMES[mapIndex] || ''}`;
   }
 

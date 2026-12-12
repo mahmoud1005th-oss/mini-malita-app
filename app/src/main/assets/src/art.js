@@ -32,7 +32,22 @@ const CLASSIC_10_CHARACTERS = [
 ];
 
 // The engine's name for his preset list.
-export const CHARACTERS = CLASSIC_10_CHARACTERS;
+// His ruling, 12 Dec 17:17: the eight characters he drew on the two sheets ARE
+// the roster now, and they replace the old character art. Each entry names the
+// cut sprite; the leg rig is drawn under the picture by sprites.js. cfg stays
+// so the clothes and face tabs still have something to edit.
+const SPRITE_ROSTER = [
+    { name: "1. Sarge (الرقيب)", sprite: "ch_4edb6691_0" },
+    { name: "2. Viper (القناص)", sprite: "ch_4edb6691_1" },
+    { name: "3. Ghost (الشبح)", sprite: "ch_4edb6691_2" },
+    { name: "4. Desert (الصحراوي)", sprite: "ch_4edb6691_3" },
+    { name: "5. Cobra (النينجا)", sprite: "ch_91764d0c_0" },
+    { name: "6. Cyborg (الآلي)", sprite: "ch_91764d0c_1" },
+    { name: "7. Hazmat (الكيميائي)", sprite: "ch_91764d0c_2" },
+    { name: "8. Zombie (الزومبي)", sprite: "ch_91764d0c_3" },
+];
+
+export const CHARACTERS = SPRITE_ROSTER.map((c) => ({ ...c, cfg: { ...DEFAULT_CFG } }));
 
 
 function drawSoldierBase(targetCtx, cx, cy, scale, angle, vx, vy, isFlying, isFiring, weaponName, customCfg, isBot) {

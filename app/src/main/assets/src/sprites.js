@@ -485,15 +485,16 @@ function legColors(id) {
 
 // Drawn inside the entity's transform: the origin is between the feet, up is
 // negative y. hipY is where the picture's legs start.
-function drawLegRig(ctx, w, hipY, swingAmp, phase, flying) {
-  const cols = drawLegRig.colors || { leg: '#39424e', boot: '#161b22' };
-  const hipW = w * 0.17;
+export function drawLegRig(ctx, w, hipY, swingAmp, phase, flying, colors) {
+  const cols = colors || drawLegRig.colors || { leg: '#39424e', boot: '#161b22' };
+  const thick = cols.thick || 1;
+  const hipW = w * 0.20 * thick;
   const thigh = Math.abs(hipY) * 0.55;
   const shin = Math.abs(hipY) * 0.45;
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
   ctx.strokeStyle = cols.leg;
-  ctx.lineWidth = Math.max(2.2, Math.abs(hipY) * 0.19);
+  ctx.lineWidth = Math.max(2.2, Math.abs(hipY) * 0.19 * thick);
   ctx.fillStyle = cols.boot;
   const legs = flying
     ? [{ hip: -hipW, a: 0.55, f: 0.5 }, { hip: hipW, a: 0.3, f: 0.7 }]
@@ -512,10 +513,64 @@ function drawLegRig(ctx, w, hipY, swingAmp, phase, flying) {
     ctx.lineTo(kneeX, kneeY);
     ctx.lineTo(ankX, ankY);
     ctx.stroke();
-    const bw = Math.max(3, w * 0.15);
-    const bh = Math.max(1.8, Math.abs(hipY) * 0.13);
+    const bw = Math.max(3, w * 0.15 * thick);
+    const bh = Math.max(1.8, Math.abs(hipY) * 0.13 * thick);
     ctx.fillRect(ankX - bw / 2, ankY - bh * 0.4, bw, bh);
   }
+}
+
+// The arm is its own limb. The gun used to move on its own while the body
+// slid sideways, so a shot never read as a shoulder taking a kick. Now the
+// shoulder, elbow and hand are drawn, the gun sits in the hand, and on recoil
+// the elbow folds and the hand comes back toward the shoulder.
+const armColorCache = {};
+function armColors(id) {
+  if (armColorCache[id]) return armColorCache[id];
+  const f = frame(id);
+  if (!f || !img) return { arm: '#3a4a3a', glove: '#1b2230' };
+  const top = Math.round(f.h * 0.42);
+  const bandH = Math.max(1, Math.round(f.h * 0.22));
+  const c = document.createElement('canvas');
+  c.width = Math.max(1, f.w);
+  c.height = bandH;
+  const cx2 = c.getContext('2d');
+  cx2.drawImage(img, f.x, f.y + top, f.w, bandH, 0, 0, c.width, c.height);
+  const d = cx2.getImageData(0, 0, c.width, c.height).data;
+  let r = 0, g = 0, b = 0, n = 0;
+  for (let i = 0; i < d.length; i += 4) {
+    if (d[i + 3] > 40) { r += d[i]; g += d[i + 1]; b += d[i + 2]; n += 1; }
+  }
+  const arm = n ? `rgb(${Math.round(r / n)},${Math.round(g / n)},${Math.round(b / n)})` : '#3a4a3a';
+  armColorCache[id] = { arm, glove: '#1b2230' };
+  return armColorCache[id];
+}
+
+export function drawArm(ctx, sx, sy, hx, hy, scale, colors, recoil, facing) {
+  const dx = hx - sx;
+  const dy = hy - sy;
+  const len = Math.hypot(dx, dy) || 1;
+  const nx = -dy / len;
+  const ny = dx / len;
+  const fold = 0.30 + recoil * 0.55;
+  const elbowX = (sx + hx) / 2 + nx * len * 0.20 * fold * facing;
+  const elbowY = (sy + hy) / 2 + ny * len * 0.20 * fold * facing + len * 0.12 * fold;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.strokeStyle = colors.arm;
+  ctx.lineWidth = Math.max(3, scale * 0.155);
+  ctx.beginPath();
+  ctx.moveTo(sx, sy);
+  ctx.lineTo(elbowX, elbowY);
+  ctx.stroke();
+  ctx.lineWidth = Math.max(2.6, scale * 0.125);
+  ctx.beginPath();
+  ctx.moveTo(elbowX, elbowY);
+  ctx.lineTo(hx, hy);
+  ctx.stroke();
+  ctx.fillStyle = colors.glove;
+  ctx.beginPath();
+  ctx.arc(hx, hy, Math.max(2.4, scale * 0.072), 0, Math.PI * 2);
+  ctx.fill();
 }
 
 export function drawEntity(ctx, e, x, y, height, opts = {}) {
@@ -563,7 +618,7 @@ export function drawEntity(ctx, e, x, y, height, opts = {}) {
     ctx.globalAlpha = 1 - st.death * 0.55;
   }
   ctx.scale(1 + st.squash * 0.13, 1 - st.squash * 0.17);
-  ctx.translate(-st.recoil * 1.6, 0);
+  ctx.translate(-st.recoil * 0.45, 0);
   const prev = ctx.imageSmoothingEnabled;
   ctx.imageSmoothingEnabled = false;
   const feetPad = (padBottom.get(id) || 0) * s;
@@ -577,7 +632,14 @@ export function drawEntity(ctx, e, x, y, height, opts = {}) {
   // the gun, in the hand, aimed where he aims, on top of the body
   const handPoint = hand(id, cx, feetY + bob, facing, height);
   if (handPoint && opts.weapon && !f.holdsGun) {
-    drawGun(ctx, handPoint.x, handPoint.y, e.aimAngle || 0, opts.weapon, st.recoil);
+    const aim = e.aimAngle || 0;
+    const pull = st.recoil * 2.6;
+    const hx = handPoint.x - Math.cos(aim) * pull;
+    const hy = handPoint.y - Math.sin(aim) * pull;
+    const sx = cx + facing * w * 0.10;
+    const sy = feetY + bob - h * 0.60;
+    drawArm(ctx, sx, sy, hx, hy, h, armColors(id), st.recoil, facing);
+    drawGun(ctx, hx, hy, aim, opts.weapon, st.recoil);
   }
   return true;
 }

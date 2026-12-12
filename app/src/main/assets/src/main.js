@@ -72,6 +72,12 @@ Sprites.load();
 const ROSTER = [...Art.CHARACTERS];
 world.roster = ROSTER;
 world.character = ROSTER[0];
+player.sprite = world.character.sprite;
+// The creator character: his base body with a face and hair layered on it.
+// This is the first layered character, on screen until the creator UI exists.
+const CREATOR_DEFAULT = { body: 'body2', eyes: 'eye_a', brows: 'brow_a', mouth: 'mouth_a', hair: 'hair_a' };
+world.character.creator = { ...CREATOR_DEFAULT };
+player.creator = { ...CREATOR_DEFAULT }; // the sprite path keys off the entity, not the roster
 Pickups.init(world);
 Bots.init(world);
 // A room code in the URL is the only thing that turns multiplayer on. Without
@@ -88,6 +94,7 @@ const menu = createMenu({
   onPlay: ({ cfg, mapIndex, name, presetIndex }) => {
     const preset = ROSTER[presetIndex] || ROSTER[0];
     world.character = { ...preset, cfg: { ...preset.cfg, ...cfg } };
+    player.sprite = world.character.sprite;
     applyMap(mapIndex);
     // Mode: bots or practice. Practice is the same match with nobody shooting
     // back, which is what a training round is in the real game.
@@ -105,6 +112,7 @@ const menu = createMenu({
   onRoom: ({ cfg, mapIndex, presetIndex }) => {
     const preset = ROSTER[presetIndex] || ROSTER[0];
     world.character = { ...preset, cfg: { ...preset.cfg, ...cfg } };
+    player.sprite = world.character.sprite;
     applyMap(mapIndex);
     paused = false;
     // One tap makes the room. The code goes on screen and into the link, so the

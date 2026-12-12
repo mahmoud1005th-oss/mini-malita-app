@@ -3,6 +3,7 @@
 // 120 Hz screen while physics still runs at 60 Hz.
 
 import { PHYS, RENDER, SOLDIER, WORLD } from './config.js?v=33';
+import * as Creator from './creator.js?v=59';
 import * as Weapons from './weapons.js?v=33';
 import * as Pickups from './pickups.js?v=33';
 import * as Bots from './bots.js?v=33';
@@ -370,15 +371,29 @@ export function createRenderer(canvas) {
 
     drawAim(px, py, player.aimAngle);
     const ch = world.character;
+    // His creator character wins when one is set: body, face and hair layered,
+    // with the same leg rig underneath.
+    const parts = ch && ch.creator;
+    let drawnByCreator = false;
+    if (parts && Creator.isReady(parts)) {
+      drawnByCreator = true;
+      Creator.drawCharacter(ctx, px + (player.w || 28) / 2, py + SOLDIER.height, SOLDIER.height, parts, {
+        facing: (player.facing === -1 || player.facing === 1) ? player.facing : 1,
+        phase: (world.time || 0) * 9,
+        flying: !!player.thrusting || !player.onGround,
+        tilt: Math.max(-0.2, Math.min(0.2, (player.vx || 0) / 900)),
+        dead: player.dead ? 1 : 0,
+      });
+    }
     const sprId = (ch && ch.sprite) || (Sprites.FRAMES[0] && Sprites.FRAMES[0].id);
-    const drawnAsSprite = !!(sprId && Sprites.isReady() &&
+    const drawnAsSprite = !drawnByCreator && !!(sprId && Sprites.isReady() &&
       Sprites.drawEntity(ctx, player, px, py, SOLDIER.height, {
         dt,
         flying: !!player.thrusting || !player.onGround,
         firing: !!(world.weapons && world.weapons.cooldown > 0),
         weapon: Weapons.currentWeapon(world),
       }));
-    if (!drawnAsSprite) {
+    if (!drawnAsSprite && !drawnByCreator) {
       // art.js draws in its own local units: the boots end at +25 and the hat
       // spikes reach -34, so the figure is 59 units tall with its origin at the
       // hip. Scale it to the collision height and place that origin so the
