@@ -53,6 +53,7 @@ export const PHYS = {
 
 export const DAMAGE = TUNING.damage;
 export const BOTS = TUNING.bots;
+export const CAMERA = TUNING.camera;
 export const NET = TUNING.net;
 
 export const RENDER = {

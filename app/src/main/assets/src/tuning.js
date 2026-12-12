@@ -17,21 +17,25 @@ export const TUNING = {
 
     // His numbers, from 001_engine.js and 038.
     gravity: 1620,         // px/s^2
-    jetThrust: 2700,       // px/s^2 while thrust is held
+    // This is the net upward acceleration while thrust is held; physics.js does
+    // not subtract gravity from it again. His file's 2700 reached the top speed
+    // in 0.14 s, which is a rocket, not a jetpack: every tap was a lurch.
+    // 550 reaches the 380 cap in about 0.7 s, which is the ramp his clips show.
+    jetThrust: 550,        // px/s^2, net, while thrust is held
 
     // Flight. Measured off his gameplay clips, 12 Dec: the world scrolls 0.47
     // screen-heights per second while climbing, with the soldier at 3.6% of
     // the frame height.
     maxRise: 380,          // px/s, sustained climb cap
-    takeoffPulseMin: 260,  // px/s, launch impulse at the lightest touch
-    takeoffPulseMax: 480,  // px/s, at full stick
+    takeoffPulseMin: 120,  // px/s, launch impulse at the lightest touch
+    takeoffPulseMax: 220,  // px/s, at full stick
     takeoffPulseWindow: 0.15, // seconds the launch impulse is allowed to exceed maxRise
 
     fuelSeconds: 5.0,
     fuelRefillGroundSeconds: 6.0,
     fuelRefillAirSeconds: 12.0,
 
-    walk: 340,             // px/s, 0.2 to 0.25 screen-widths per second in his footage
+    walk: 300,             // px/s, 0.2 to 0.25 screen-widths per second in his footage
     groundAccel: 1900,
     groundFrictionPerTick: 0.8,
     airFrictionPerTick: 0.99,
@@ -81,6 +85,13 @@ export const TUNING = {
     respawnSeconds: 2.5,
     fireIntervalMin: 0.9, // seconds between one bot's trigger pulls
     fireIntervalMax: 1.7,
+  },
+
+  camera: {
+    // The real game's camera drifts behind the soldier instead of being welded
+    // to him; that lag is a large part of why its motion reads slower.
+    followTauSeconds: 0.12,
+    leadSeconds: 0.06,
   },
 
   render: {

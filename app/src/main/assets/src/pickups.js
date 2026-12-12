@@ -10,13 +10,10 @@ import { RULES } from './config.js?v=33';
 const RESPAWN = 12; // seconds on the simulation clock
 
 // y is the crate's centre; each one floats just above a platform top.
-const CRATES = [
-  { x: 500, y: 886, weapon: 'ak47' },
-  { x: 1100, y: 686, weapon: 'minigun' },
-  { x: 1600, y: 886, weapon: 'm99' },
-  { x: 1560, y: 606, weapon: 'crossbow' },
-  { x: 2020, y: 766, weapon: 'deagle' },
-];
+// His call, 12 Dec: crates scattered over the map are pointless. There are
+// none. Weapon pickups only come back when they are tied to something that
+// matters, not sprinkled around the floor.
+const CRATES = [];
 
 // His maps carry their own pickup list (health and shield) and their own
 // platforms. Crates are placed on top of his platforms rather than at the test
@@ -25,16 +22,8 @@ const CRATES = [
 // M99, the rocket-ish crate is his explosive crossbow.
 const CRATE_WEAPONS = ['ak47', 'minigun', 'm99', 'crossbow'];
 
-function cratesFromMap(map) {
-  if (!map || !map.solids) return CRATES;
-  const ledges = map.solids.filter(
-    (p) => p.w < map.world.width - 100 && p.h < 100 && p.w > 200,
-  );
-  return ledges.slice(0, CRATE_WEAPONS.length).map((p, i) => ({
-    x: p.x + p.w / 2,
-    y: p.y - 14,
-    weapon: CRATE_WEAPONS[i % CRATE_WEAPONS.length],
-  }));
+function cratesFromMap() {
+  return CRATES; // empty: see the note above
 }
 
 export function init(world) {

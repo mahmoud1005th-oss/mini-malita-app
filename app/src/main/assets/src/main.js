@@ -4,7 +4,7 @@
 // that interpolates between the last two steps. On a 120 Hz phone the physics
 // still advances 60 times a second, so the game does not run at double speed.
 
-import { PHYS, RENDER, SOLDIER, RULES } from './config.js?v=33';
+import { CAMERA, PHYS, RENDER, SOLDIER, RULES } from './config.js?v=33';
 import { createFixedLoop } from './loop.js?v=33';
 import { loadMap } from './maps.js?v=33';
 import { createSoldier, stepSoldier } from './physics.js?v=33';
@@ -624,7 +624,13 @@ function frame(nowMs) {
 
   const alpha = loop.advance(frameTime);
   const focus = focusOnScreen(alpha);
-  updateCamera(cam, focus.px, focus.py, renderer.viewW / renderer.zoom, renderer.viewH / renderer.zoom);
+  // The camera eases behind the soldier rather than being welded to him, and
+  // leads slightly in the direction of travel, the way the real game's does.
+  const lead = CAMERA.leadSeconds || 0;
+  const camTargetX = focus.px + (player.vx || 0) * lead;
+  const camTargetY = focus.py + (player.vy || 0) * lead;
+  updateCamera(cam, camTargetX, camTargetY, renderer.viewW / renderer.zoom,
+    renderer.viewH / renderer.zoom, frameTime, CAMERA.followTauSeconds || 0);
 
   renderer.draw({ player, solids: world.solids, cam, world }, alpha, frameTime);
 
