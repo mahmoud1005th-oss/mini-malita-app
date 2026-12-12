@@ -241,6 +241,83 @@ const SY = WORLD_SCALE.y;
 const sx = (v) => Math.round(v * SX);
 const sy = (v) => Math.round(v * SY);
 
+
+// His own layouts place 9 to 12 blocks in a 3520 x 2240 world, so a match
+// happens in two ledges and a lot of dark air. When the world was enlarged to
+// fix the speed, the emptiness was enlarged with it. This adds what the real
+// maps have at this size: floors at several heights with gaps to fly through,
+// dividing walls with doorways, corner rooms and cover to fight around.
+// Deterministic per map, so a map is the same every time it is loaded.
+function denseFrame(index, size, spawn) {
+  const W = size.width;
+  const H = size.height;
+  let seed = (1337 + index * 977) >>> 0;
+  const rnd = () => {
+    seed = (seed * 1664525 + 1013904223) >>> 0;
+    return seed / 4294967296;
+  };
+  const out = [];
+  const add = (x, y, w, h) => {
+    if (w < 24 || h < 12) return;
+    out.push({ x: Math.round(x), y: Math.round(y), w: Math.round(w), h: Math.round(h) });
+  };
+  // Never build on top of where a soldier starts: a slab through the spawn
+  // would drop him inside solid geometry.
+  const clear = (x, y, w, h) =>
+    !(x < spawn.x + 240 && x + w > spawn.x - 240 && y < spawn.y + 240 && y + h > spawn.y - 320);
+
+  // Five floors, each broken into segments, so every floor has holes to fly
+  // through and no height is a dead end.
+  const floors = [0.15, 0.33, 0.51, 0.69, 0.87];
+  for (const f of floors) {
+    const y = Math.round(H * f);
+    let x = 40;
+    while (x < W - 60) {
+      const seg = 380 + Math.round(rnd() * 560);
+      const gap = 230 + Math.round(rnd() * 150);
+      const w = Math.min(seg, W - 40 - x);
+      if (clear(x, y, w, 26)) add(x, y, w, 26);
+      x += seg + gap;
+    }
+  }
+  // Dividing walls between the floors, each with a doorway, so the map reads
+  // as rooms instead of one long hall.
+  for (let b = 0; b < floors.length - 1; b++) {
+    const top = Math.round(H * floors[b]);
+    const bottom = Math.round(H * floors[b + 1]);
+    const step = 620 + Math.round(rnd() * 220);
+    for (let x = 260; x < W - 200; x += step) {
+      const doorH = 240;
+      const doorY = top + 90 + Math.round(rnd() * Math.max(0, bottom - top - doorH - 180));
+      const wallX = Math.round(x + rnd() * 90);
+      if (clear(wallX, top, 26, doorY - top)) add(wallX, top, 26, doorY - top);
+      if (clear(wallX, doorY + doorH, 26, bottom - doorY - doorH)) add(wallX, doorY + doorH, 26, bottom - doorY - doorH);
+    }
+  }
+  // Cover: short blocks and ledges scattered through the bands, the things a
+  // player breaks line of sight behind.
+  const bands = floors.length - 1;
+  for (let i = 0; i < 44; i++) {
+    const band = Math.floor(rnd() * bands);
+    const top = Math.round(H * floors[band]);
+    const bottom = Math.round(H * floors[band + 1]);
+    const w = 110 + Math.round(rnd() * 200);
+    const h = 24;
+    const x = 80 + rnd() * (W - 200);
+    const y = top + 120 + rnd() * Math.max(60, bottom - top - 260);
+    if (clear(x, y, w, h)) add(x, y, w, h);
+  }
+  // A few tall pillars, so there is something to fly around and to break up
+  // the long sight lines across the map.
+  for (let i = 0; i < 6; i++) {
+    const x = 200 + rnd() * (W - 400);
+    const y = Math.round(H * 0.2);
+    const h = Math.round(H * 0.55);
+    if (clear(x, y, 34, h)) add(x, y, 34, h);
+  }
+  return out;
+}
+
 export function buildMaps() {
   return MAPS_DB.map((m, i) => ({
     index: i,
@@ -252,7 +329,9 @@ export function buildMaps() {
       width: sx((m.world || { width: 2400 }).width),
       height: sy((m.world || { height: 1200 }).height),
     },
-    solids: m.platforms.map((p) => ({ x: sx(p.x), y: sy(p.y), w: sx(p.w), h: sy(p.h) })),
+    solids: m.platforms
+      .map((p) => ({ x: sx(p.x), y: sy(p.y), w: sx(p.w), h: sy(p.h) }))
+      .concat(denseFrame(i, { width: sx((m.world || { width: 2400 }).width), height: sy((m.world || { width: 2400, height: 1200 }).height) }, { x: sx(m.spawn.x), y: sy(m.spawn.y) })),
     spawn: { x: sx(m.spawn.x), y: sy(m.spawn.y) },
     bgTop: m.bgTop,
     bgBottom: m.bgBottom,

@@ -140,7 +140,12 @@ export function draw(ctx, id, x, y, facing, height) {
 // on landing and a spin on death. All of it is transform-only, so the sprite
 // never leaves the hitbox the physics uses.
 // ---------------------------------------------------------------------------
-const GUN_LENGTH = 17; // world px from the hand to the muzzle
+// His verdict on the first silhouettes: the shapes were right and the scale
+// was wrong - an AK47 read as a small dark blob, not a rifle. The gun is drawn
+// at this scale, and the muzzle point below is moved to match, so bullets
+// still leave the end of the barrel that is on screen.
+const GUN_SCALE = 1.8;
+const GUN_LENGTH = Math.round(17 * GUN_SCALE); // world px from the hand to the muzzle
 const anim = new WeakMap();
 
 function stateOf(e) {
@@ -243,6 +248,7 @@ export function drawGun(ctx, x, y, angle, weapon, recoil) {
   ctx.save();
   ctx.translate(x, y);
   ctx.rotate(angle);
+  ctx.scale(GUN_SCALE, GUN_SCALE);
   ctx.translate(-recoil * 3, 0);
   ctx.lineWidth = 1.2;
   ctx.strokeStyle = '#11151c';

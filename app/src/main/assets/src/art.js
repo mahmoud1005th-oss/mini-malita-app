@@ -8,6 +8,9 @@
 // the engine's soldier state instead. His ten named characters are his
 // CLASSIC_10_CHARACTERS presets, untouched.
 
+import { WEAPONS } from './weapons.js?v=33';
+import { drawGun } from './sprites.js?v=33';
+
 export const DEFAULT_CFG = {
   skinColor: '#f5cd79', hairStyle: 1, hairColor: '#2c3e50', eyeStyle: 0,
   eyebrowStyle: 0, sideburns: false, maskStyle: 0, shirtStyle: 1,
@@ -381,12 +384,17 @@ if (mStyle === 0) { // ابتسامة
 targetCtx.save();
 targetCtx.rotate(angle);
 if (facingLeft) targetCtx.scale(1, -1);
-if (typeof drawDetailedWeapon === 'function') {
-const prevCtx = ctx;
-window.ctx = targetCtx;
-drawDetailedWeapon(weaponName || "M4A1");
-window.ctx = prevCtx;
-}
+// The gun in his hand. His own file called a drawDetailedWeapon() that was
+// never defined anywhere, so this path drew no weapon at all - the player held
+// nothing but his fists. It now draws the same per-weapon silhouette the bots
+// use, in the same hand, scaled to the art.
+const gunId = (weaponName && weaponName.id)
+  ? weaponName.id
+  : ((WEAPONS.find((w) => w.name === weaponName || w.id === weaponName) || {}).id || 'ak47');
+targetCtx.save();
+targetCtx.translate(3, 2.4);
+drawGun(targetCtx, 0, 0, 0, { id: gunId, tint: (WEAPONS.find((w) => w.id === gunId) || {}).tint }, 0);
+targetCtx.restore();
 targetCtx.fillStyle = isBot ? "#2c3e50" : cfg.glovesColor;
 targetCtx.strokeStyle = "#111";
 targetCtx.lineWidth = 1.5;
