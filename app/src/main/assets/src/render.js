@@ -36,7 +36,7 @@ export function createRenderer(canvas) {
   // which is what "flight is too fast" actually was. 6% keeps some of the old
   // framing without the map becoming smaller than the screen.
   function zoomFor(h) {
-    const target = h * 0.06;
+    const target = h * RENDER.soldierShareOfFrame;
     return Math.max(0.55, Math.min(2.0, target / SOLDIER.height));
   }
 

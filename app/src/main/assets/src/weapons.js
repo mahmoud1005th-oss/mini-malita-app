@@ -10,7 +10,7 @@
 // twice. A bullet bounces off a wall at most once (a grazing ricochet) and is
 // consumed on the next contact, so nothing bounces forever.
 
-import { SOLDIER } from './config.js?v=33';
+import { DAMAGE, SOLDIER } from './config.js?v=33';
 import { lineBlocked, segmentHitsRect } from './collision.js?v=33';
 import * as fx from './fx.js?v=33';
 import * as Sprites from './sprites.js?v=33';
@@ -140,6 +140,10 @@ export function spawnBullet(world, x, y, angle, weapon, owner) {
   world.weapons.bullets.push({
     x,
     y,
+    // How far this round has flown, and how far it can fly at all. Damage is
+    // read off that ratio, the way the real game does it.
+    travel: 0,
+    range: Math.max(1, weapon.speed * weapon.life),
     vx: Math.cos(angle) * weapon.speed,
     vy: Math.sin(angle) * weapon.speed,
     damage: weapon.damage,
@@ -175,6 +179,17 @@ function fire(world, entity, weapon, owner) {
     audio.shot(weapon.id);
   }
   fx.casing(world, m.cx, m.cy, entity.facing || 1);
+}
+
+// Full damage out to half of a weapon's range, then a straight fall to half
+// damage at the end of it. His three-hit rule therefore holds at close range.
+function damageAtRange(b) {
+  const frac = b.range > 0 ? b.travel / b.range : 0;
+  const full = DAMAGE.fullDamageToRangeFraction;
+  const floor = DAMAGE.damageAtMaxRange;
+  if (frac <= full) return b.damage;
+  const t = Math.min(1, (frac - full) / (1 - full));
+  return b.damage * (1 - (1 - floor) * t);
 }
 
 function hitsEntity(x1, y1, x2, y2, e) {
@@ -370,6 +385,7 @@ export function update(world, dt) {
     const py = b.y;
     b.x += b.vx * dt;
     b.y += b.vy * dt;
+    b.travel += Math.hypot(b.x - px, b.y - py);
     b.life -= dt;
 
     let dead = b.life <= 0;
@@ -398,7 +414,7 @@ export function update(world, dt) {
         if (bot.dead || bot.hp <= 0) continue;
         if (hitsEntity(px, py, b.x, b.y, bot)) {
           if (b.explosive) blastAt(world, b.x, b.y, b.blast, b.damage);
-          bot.hp -= b.damage;
+          bot.hp -= damageAtRange(b);
           fx.sparks(world, b.x, b.y, 4, '#ff6b6b', 180);
           audio.hit();
           if (bot.hp <= 0) {
@@ -418,7 +434,7 @@ export function update(world, dt) {
       if (player.guard > 0) continue;
       if (hitsEntity(px, py, b.x, b.y, player)) {
         if (b.explosive) blastAt(world, b.x, b.y, b.blast, b.damage);
-        player.hp -= b.damage;
+        player.hp -= damageAtRange(b);
         fx.sparks(world, b.x, b.y, 4, '#ff6b6b', 180);
         audio.hurt();
         fx.shake(world, 3);

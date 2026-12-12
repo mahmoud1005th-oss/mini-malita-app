@@ -5,7 +5,7 @@
 // timer here is in seconds and driven by the fixed step, so nothing keeps
 // counting while the game is paused.
 
-import { SOLDIER } from './config.js?v=33';
+import { BOTS, SOLDIER } from './config.js?v=33';
 import { createSoldier, stepSoldier } from './physics.js?v=33';
 import { lineBlocked } from './collision.js?v=33';
 import { WEAPONS, spawnBullet, muzzlePoint } from './weapons.js?v=33';
@@ -64,9 +64,16 @@ function spawnBot(world, i) {
     !['machete', 'chainsaw', 'sniper', 'm99', 'shieldburst', 'flamethrower'].includes(w.id));
   bot.weapon = BOT_GUNS[i % BOT_GUNS.length]; // a pool, so they are not identical
   bot.sprite = Sprites.FRAMES[(i * 5 + 3) % Sprites.FRAMES.length].id; // stable per bot
+  // Difficulty, from the three-tier table in tuning.js. Reaction time, aim
+  // error and sight range are the three numbers that decide how deadly a bot
+  // is; a match carries one of each tier, then repeats.
+  const tiers = BOTS.tiers || [];
+  bot.tier = tiers.length ? tiers[i % tiers.length] : { name: 'medium', reactionMs: 550, aimErrorRad: 0.12, sightRange: 650 };
+  bot.reaction = bot.tier.reactionMs / 1000;
   bot.fireTimer = 1.1 + Math.random() * 1.1;
-  bot.aimJitter = (Math.random() - 0.5) * 0.1;
+  bot.aimJitter = (Math.random() - 0.5) * bot.tier.aimErrorRad;
   bot.aimTimer = 0.4 + Math.random() * 0.6;
+  bot.targetTimer = 0; // seconds this bot has had the player in sight
   bot.respawnTimer = 0;
   bot.patrolDir = i % 2 === 0 ? 1 : -1;
   bot.patrolTimer = 1.5 + Math.random();
@@ -110,7 +117,8 @@ export function update(world, dt) {
 
     if (dy < -90 && bot.fuel > 0.15) input.thrust = 1; // the player is above: fly
 
-    if (dist > 900) {
+    const sightFar = ((bot.tier && bot.tier.sightRange) || 650) * 1.4;
+    if (dist > sightFar) {
       bot.patrolTimer -= dt;
       if (bot.patrolTimer <= 0) {
         bot.patrolDir *= -1;
@@ -125,14 +133,21 @@ export function update(world, dt) {
     // often and an idle one is still hit.
     bot.aimTimer -= dt;
     if (bot.aimTimer <= 0) {
-      bot.aimJitter = (Math.random() - 0.5) * 0.16;
+      const err = (bot.tier && bot.tier.aimErrorRad) || 0.12;
+      bot.aimJitter = (Math.random() - 0.5) * err;
       bot.aimTimer = 0.45 + Math.random() * 0.6;
     }
     bot.facing = Math.cos(bot.aimAngle) >= 0 ? 1 : -1; // body follows the gun
 
     bot.fireTimer -= dt;
     const guarded = player.guard > 0; // brief protection after a respawn
-    if (!player.dead && !guarded && dist < 650 && bot.fireTimer <= 0) {
+    const sight = (bot.tier && bot.tier.sightRange) || 650;
+    if (!player.dead && !guarded && dist < sight) {
+      bot.targetTimer = (bot.targetTimer || 0) + dt;
+    } else {
+      bot.targetTimer = 0;
+    }
+    if (!player.dead && !guarded && dist < sight && bot.targetTimer >= bot.reaction && bot.fireTimer <= 0) {
       const clear = !lineBlocked(
         bot.x + bot.w / 2,
         bot.y + bot.h / 2,
@@ -146,7 +161,7 @@ export function update(world, dt) {
         // His files set every gun to a 45 ms interval, which is a maxed-out mod
         // menu, not a soldier. A bot firing at 45 ms would delete him before he
         // saw it, so a bot's trigger pull is its own timer. This number is mine.
-        bot.fireTimer = 0.9 + Math.random() * 0.8;
+        bot.fireTimer = BOTS.fireIntervalMin + Math.random() * (BOTS.fireIntervalMax - BOTS.fireIntervalMin);
       }
     }
 
