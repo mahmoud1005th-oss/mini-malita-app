@@ -24,6 +24,17 @@ const GUN_DARK = '#5c6878';
 const VISOR = '#ffd166';
 const AIM = 'rgba(255, 91, 91, 0.55)';
 
+// The player's zoom control. zoomFor() below is the base framing measured from
+// his clips; this multiplies it, so zooming out shows more of the map at the
+// same base framing rather than a second camera.
+let viewScale = 1;
+export function setViewScale(s) {
+  viewScale = Math.max(0.4, Math.min(1.6, Number(s) || 1));
+}
+export function getViewScale() {
+  return viewScale;
+}
+
 export function createRenderer(canvas) {
   const ctx = canvas.getContext('2d', { alpha: false });
   let dpr = 1;
@@ -281,7 +292,7 @@ export function createRenderer(canvas) {
     const { player, solids, cam, world } = state;
     const px = player.prevX + (player.x - player.prevX) * alpha;
     const py = player.prevY + (player.y - player.prevY) * alpha;
-    const zoom = zoomFor(viewH);
+    const zoom = zoomFor(viewH) * viewScale;
 
     // His map brings its own palette. When it does, the sky and the platforms
     // use his colours; when it does not, ours stay.
@@ -432,7 +443,7 @@ export function createRenderer(canvas) {
       return viewH;
     },
     get zoom() {
-      return zoomFor(viewH);
+      return zoomFor(viewH) * viewScale;
     },
   };
 }

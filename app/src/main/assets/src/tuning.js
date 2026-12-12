@@ -146,6 +146,11 @@ export const TUNING = {
     // to him; that lag is a large part of why its motion reads slower.
     followTauSeconds: 0.12,
     leadSeconds: 0.06,
+    // The zoom control: how far the view is pulled back, as a multiplier on
+    // the normal framing. 1 is the normal view; smaller numbers show more of
+    // the map and make everything on it smaller, which is exactly what the
+    // real game's zoom does. Three steps, as he described.
+    zoomLevels: [1, 0.8, 0.64],
   },
 
   render: {

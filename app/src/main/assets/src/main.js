@@ -9,7 +9,7 @@ import { createFixedLoop } from './loop.js?v=33';
 import { loadMap } from './maps.js?v=33';
 import { createSoldier, stepSoldier } from './physics.js?v=33';
 import { createCamera, updateCamera } from './camera.js?v=33';
-import { createRenderer } from './render.js?v=33';
+import { createRenderer, setViewScale } from './render.js?v=33';
 import { createInput } from './input.js?v=33';
 import { createHud } from './hud.js?v=33';
 import * as fx from './fx.js?v=33';
@@ -480,6 +480,38 @@ if (meleeButton) {
   meleeButton.addEventListener('pointerup', release);
   meleeButton.addEventListener('pointercancel', release);
 }
+// The zoom control: taps cycle the view between normal, pulled back, and
+// pulled back furthest, exactly the three steps he described. It only changes
+// the view scale, so aiming, bullets and collision are untouched; the camera
+// clamp reads the new zoom, so zooming out shows more of the map instead of
+// more of the same.
+const ZOOM_LEVELS = (CAMERA && CAMERA.zoomLevels) || [1, 0.8, 0.64];
+let zoomIndex = 0;
+const zoomButton = document.getElementById('btn-zoom');
+function applyZoom() {
+  const level = ZOOM_LEVELS[zoomIndex] || 1;
+  setViewScale(level);
+  if (zoomButton) {
+    zoomButton.classList.toggle('active', zoomIndex > 0);
+    zoomButton.setAttribute('title', zoomIndex === 0 ? 'تكبير' : `تكبير ${zoomIndex + 1}/${ZOOM_LEVELS.length}`);
+  }
+}
+function cycleZoom() {
+  zoomIndex = (zoomIndex + 1) % ZOOM_LEVELS.length;
+  applyZoom();
+  audio.blip && audio.blip();
+}
+if (zoomButton) {
+  zoomButton.addEventListener('pointerdown', (ev) => {
+    ev.preventDefault();
+    cycleZoom();
+  });
+}
+window.addEventListener('keydown', (ev) => {
+  if (ev.key === 'z' || ev.key === 'Z') cycleZoom();
+});
+applyZoom();
+
 const weaponButton = document.getElementById('btn-weapon');
 if (weaponButton) {
   weaponButton.addEventListener('pointerdown', (ev) => {
