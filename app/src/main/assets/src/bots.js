@@ -50,7 +50,18 @@ export function init(world) {
 
 function spawnBot(world, i) {
   const spots = world.botSpawns || SPAWNS;
-  const spot = spots[i % spots.length];
+  // Spawn away from the player: a bot that appears beside him is a death
+  // sentence, not a fight.
+  const pl = world.player;
+  let spot = spots[i % spots.length];
+  if (pl) {
+    for (let k = 0; k < spots.length; k++) {
+      const cand = spots[(i + k) % spots.length];
+      const d = Math.hypot(cand.x - pl.x, cand.y - pl.y);
+      if (d > 600) { spot = cand; break; }
+      spot = cand;
+    }
+  }
   const bot = createSoldier(spot.x, spot.y);
   bot.isBot = true;
   bot.name = 'Bot ' + (i + 1);
@@ -114,8 +125,10 @@ export function update(world, dt) {
       aimActive: true,
     };
 
-    if (dist > 260) input.moveX = Math.sign(dx);
-    else if (dist < 140) input.moveX = -Math.sign(dx);
+    // Keep a fighting distance. At 140 px the aim cone is so narrow that every
+    // shot lands, which is how a bot deleted the player seconds after spawn.
+    if (dist > 420) input.moveX = Math.sign(dx);
+    else if (dist < 300) input.moveX = -Math.sign(dx);
 
     if (dy < -90 && bot.fuel > 0.15) input.thrust = 1; // the player is above: fly
 
@@ -187,6 +200,16 @@ export function draw(ctx, world) {
     if (bot.dead || bot.hp <= 0) continue;
     const left = bot.x;
     const top = bot.y;
+
+    // Team colour, on the ground under him: his rule is that the same colour
+    // cannot hurt its own, so the colour has to be readable at a glance.
+    ctx.save();
+    ctx.strokeStyle = (world.playerTeam === 'red') ? '#3b82f6' : '#ef4444';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.ellipse(left + SOLDIER.width / 2, top + SOLDIER.height + 2, 15, 4, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
 
     if (bot.thrusting) {
       ctx.fillStyle = 'rgba(214, 219, 226, 0.35)';

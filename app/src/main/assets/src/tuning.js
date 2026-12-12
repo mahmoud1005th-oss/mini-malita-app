@@ -96,7 +96,12 @@ export const TUNING = {
     // One-shot by his rule and by the wiki: melee, rockets, saw blades.
     machete: 100, chainsaw: 100, rocket: 100,
     // No wiki value: his numbers stand.
-    minieagle: 33, m99: 100, crossbow: 100, shieldburst: 50, mortar: 100, smaw: 100,
+    // The Mini Eagle had his 33 damage at 45 ms, which is three hits in 0.13 s:
+    // a bot carrying it deleted the player before the death screen could draw.
+    // The wiki describes the real one as "small range and deals little damage",
+    // so it is 10 now, the same class as the Uzi. The EMP is a utility gun in
+    // the real game (it disables jetpacks) and was 33 here; it is 6.
+    minieagle: 10, m99: 100, crossbow: 100, shieldburst: 50, mortar: 100, smaw: 100,
   },
 
   // Three difficulties, each with what actually decides how deadly a bot is:

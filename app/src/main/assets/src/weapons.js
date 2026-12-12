@@ -30,7 +30,7 @@ export const WEAPONS = [
   // Five weapons have no published number anywhere: they keep his own values
   // and are marked HIS. Damage here is only a fallback: the real per-weapon
   // numbers are applied from tuning.js (wikiBulletDamage) in the map below.
-  { id: 'minieagle', name: 'Mini Eagle', damage: 33, intervalMs: 45, pellets: 1, speed: 1400, spread: 0.02, life: 0.8, tint: '#ffd166' }, // HIS, no source
+  { id: 'minieagle', name: 'Mini Eagle', damage: 10, intervalMs: 45, pellets: 1, speed: 1400, spread: 0.02, life: 0.8, tint: '#ffd166' }, // HIS, no source
   { id: 'magnum', name: 'Magnum', damage: 30, intervalMs: 600, pellets: 1, speed: 1600, spread: 0.015, life: 0.9, tint: '#f6e05e' }, // WIKI
   { id: 'uzi', name: 'Uzi', damage: 7, intervalMs: 100, pellets: 1, speed: 1500, spread: 0.06, life: 0.8, tint: '#a29bfe' }, // WIKI
   { id: 'goldeneagle', name: 'Golden Eagle', damage: 10, intervalMs: 200, pellets: 1, speed: 1600, spread: 0.012, life: 0.9, tint: '#f9ca24' }, // WIKI
@@ -62,7 +62,7 @@ export const WEAPONS = [
   { id: 'laser', name: 'Laser Rifle', damage: 6, intervalMs: 150, pellets: 1, speed: 2600, spread: 0, life: 0.7, tint: '#00d2d3' }, // WIKI (PHASR)
   { id: 'chainsaw', name: 'Chainsaw', damage: 100, intervalMs: 50, pellets: 1, speed: 700, spread: 0, life: 0.1, tint: '#ee5253' }, // HIS, no source
   { id: 'minigun', name: 'M134 Minigun', damage: 30, intervalMs: 80, pellets: 1, speed: 2000, spread: 0.14, life: 0.9, tint: '#ffa502' }, // WIKI
-  { id: 'emp', name: 'EMP Gun', damage: 33, intervalMs: 45, pellets: 1, speed: 2200, spread: 0.02, life: 0.9, tint: '#1e90ff' }, // WIKI
+  { id: 'emp', name: 'EMP Gun', damage: 6, intervalMs: 45, pellets: 1, speed: 2200, spread: 0.02, life: 0.9, tint: '#1e90ff' }, // WIKI
   { id: 'crossbow', name: 'Explosive Crossbow', damage: 100, intervalMs: 900, pellets: 1, speed: 1400, spread: 0.01, life: 1.2, tint: '#1abc9c', explosive: true, blast: 110 }, // HIS, no source
   { id: 'm99', name: 'M99 Heavy Sniper', damage: 100, intervalMs: 900, pellets: 1, speed: 3000, spread: 0.004, life: 1.4, tint: '#a3d8ff' }, // HIS, no source
 ].map((w) => ({
@@ -170,6 +170,7 @@ export function spawnBullet(world, x, y, angle, weapon, owner, shooterName) {
     y,
     weaponName: weapon.name,
     shooter: shooterName || (owner === 'player' ? 'You' : 'A bot'),
+    team: owner === 'player' ? 'player' : 'enemy',
     // How far this round has flown, and how far it can fly at all. Damage is
     // read off that ratio, the way the real game does it.
     travel: 0,
@@ -442,6 +443,9 @@ export function update(world, dt) {
     if (!dead && b.owner === 'player') {
       for (const bot of world.bots || []) {
         if (bot.dead || bot.hp <= 0) continue;
+        // His rule: the same colour cannot hurt its own. Bots are one team and
+        // the player is the other, so a bullet only ever hits across teams.
+        if (b.team === 'enemy' && bot.team === 'enemy') continue;
         if (hitsEntity(px, py, b.x, b.y, bot)) {
           if (b.explosive) blastAt(world, b.x, b.y, b.blast, b.damage);
           bot.hp -= damageAtRange(b);

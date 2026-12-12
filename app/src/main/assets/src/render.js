@@ -376,6 +376,15 @@ export function createRenderer(canvas) {
       const ART_FEET = 25;
       const ART_TOP = -34;
       const artScale = SOLDIER.height / (ART_FEET - ART_TOP);
+      // The player's team ring, the same shape the bots wear.
+      ctx.save();
+      ctx.strokeStyle = (world.playerTeam === 'red') ? '#ef4444' : '#3b82f6';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.ellipse(px, py + SOLDIER.height + 2, 15, 4, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+
       // A small walk bob and a lean into the direction of travel: cheap, but it
       // is the difference between a sliding sprite and a soldier moving.
       const moving = player.onGround && Math.abs(player.vx) > 20;

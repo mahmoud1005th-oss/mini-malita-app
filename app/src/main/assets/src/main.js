@@ -91,8 +91,12 @@ const menu = createMenu({
     applyMap(mapIndex);
     // Mode: bots or practice. Practice is the same match with nobody shooting
     // back, which is what a training round is in the real game.
+    const teamEl = document.getElementById('menu-team');
+    world.playerTeam = (teamEl && teamEl.value) || 'blue';
+    player.team = 'player';
     const modeEl = document.getElementById('menu-mode');
     world.practice = !!(modeEl && modeEl.value === 'practice');
+    player.guard = RULES.shieldSeconds; // the same protection a respawn gives
     if (world.practice) Bots.clear(world);
     paused = false;
     hud.setStatus(`${name || preset.name} · ${world.map.name}`);
