@@ -164,13 +164,13 @@ export function muzzlePoint(entity) {
   };
 }
 
-export function spawnBullet(world, x, y, angle, weapon, owner, shooterName) {
+export function spawnBullet(world, x, y, angle, weapon, owner, shooterName, team) {
   world.weapons.bullets.push({
     x,
     y,
     weaponName: weapon.name,
     shooter: shooterName || (owner === 'player' ? 'You' : 'A bot'),
-    team: owner === 'player' ? 'player' : 'enemy',
+    team: team || (owner === 'player' ? 'player' : 'enemy'),
     // How far this round has flown, and how far it can fly at all. Damage is
     // read off that ratio, the way the real game does it.
     travel: 0,
@@ -192,7 +192,8 @@ function fire(world, entity, weapon, owner) {
   const angle = m.angle;
   for (let i = 0; i < weapon.pellets; i++) {
     const jitter = (Math.random() - 0.5) * 2 * weapon.spread;
-    spawnBullet(world, m.x, m.y, angle + jitter, weapon, owner);
+    spawnBullet(world, m.x, m.y, angle + jitter, weapon, owner, null,
+      owner === 'player' ? (world.playerTeam || 'blue') : null);
   }
   // Weight, not just a flash: his report, Dec 12, was that a shot leaves the gun
   // with nothing behind it. The kick is the camera moving against the aim and
@@ -280,6 +281,7 @@ function blastAt(world, cx, cy, radius, damage) {
   }
   for (const bot of world.bots || []) {
     if (bot.dead || bot.hp <= 0) continue;
+    if (bot.team === (world.playerTeam || 'blue')) continue; // same colour immune
     const bx = bot.x + bot.w / 2;
     const by = bot.y + bot.h / 2;
     if (Math.hypot(bx - cx, by - cy) < radius) {
@@ -318,6 +320,7 @@ function explode(world, g) {
 
   for (const bot of world.bots || []) {
     if (bot.dead || bot.hp <= 0) continue;
+    if (bot.team === (world.playerTeam || 'blue')) continue; // same colour immune
     const bx = bot.x + bot.w / 2;
     const by = bot.y + bot.h / 2;
     const d = Math.hypot(bx - cx, by - cy);
@@ -374,6 +377,7 @@ export function meleeSwing(world) {
   let hit = false;
   for (const bot of world.bots || []) {
     if (bot.dead || bot.hp <= 0) continue;
+    if (bot.team === (world.playerTeam || 'blue')) continue; // same colour immune
     const bx = bot.x + bot.w / 2;
     const by = bot.y + bot.h / 2;
     if (Math.hypot(bx - px, by - py) > MELEE.range) continue;
@@ -454,7 +458,7 @@ export function update(world, dt) {
         if (bot.dead || bot.hp <= 0) continue;
         // His rule: the same colour cannot hurt its own. Bots are one team and
         // the player is the other, so a bullet only ever hits across teams.
-        if (b.team === 'enemy' && bot.team === 'enemy') continue;
+        if (bot.team === b.team) continue; // same colour cannot hurt its own
         if (hitsEntity(px, py, b.x, b.y, bot)) {
           if (b.explosive) blastAt(world, b.x, b.y, b.blast, b.damage);
           bot.hp -= damageAtRange(b);
@@ -477,11 +481,11 @@ export function update(world, dt) {
           break;
         }
       }
-    } else if (!dead && b.owner === 'bot' && !player.dead) {
+    } else if (!dead && b.owner === 'bot') {
       // His rule: three seconds of protection after a respawn, so a bullet that
       // was already in the air when he came back does not land.
-      if (player.guard > 0) continue;
-      if (hitsEntity(px, py, b.x, b.y, player)) {
+      const canHitPlayer = !player.dead && !(player.guard > 0) && world.playerTeam !== b.team;
+      if (canHitPlayer && hitsEntity(px, py, b.x, b.y, player)) {
         if (b.explosive) blastAt(world, b.x, b.y, b.blast, b.damage);
         player.hp -= damageAtRange(b);
         fx.sparks(world, b.x, b.y, 4, '#ff6b6b', 180);
@@ -499,6 +503,29 @@ export function update(world, dt) {
           world.killedWith = b.weaponName;
         }
         dead = true;
+      }
+      // A bot's bullet can also land on the other colour: that is what makes
+      // the two teams a real fight instead of a shooting gallery.
+      if (!dead) for (const bot of world.bots || []) {
+        if (bot.dead || bot.hp <= 0) continue;
+        if (bot.name === b.shooter) continue;   // never his own bullet
+        if (bot.team === b.team) continue;      // same colour immune
+        if (hitsEntity(px, py, b.x, b.y, bot)) {
+          bot.hp -= damageAtRange(b);
+          fx.sparks(world, b.x, b.y, 4, '#ff6b6b', 180);
+          if (bot.hp <= 0) {
+            bot.dead = true;
+            bot.respawnTimer = 2.5;
+            bot.deaths = (bot.deaths || 0) + 1;
+            const killer = (world.bots || []).find((x) => x.name === b.shooter);
+            if (killer) killer.kills = (killer.kills || 0) + 1;
+            if (bot.weapon) Pickups.dropWeapon(world, bot.x, bot.y, bot.weapon.id);
+            const tone = (b.team === world.playerTeam) ? 'good' : 'bad';
+            fx.killFeed(world, b.shooter || 'Bot', bot.name || 'Bot', b.weaponName, tone);
+          }
+          dead = true;
+          break;
+        }
       }
     }
 

@@ -262,6 +262,10 @@ export function createRenderer(canvas) {
     const capH = Math.min(9, Math.max(4, p.h * 0.28));
     const topAmp = Math.max(1, Math.min(5, p.w / 30, capH * 0.5));
     const botAmp = Math.max(1.5, Math.min(7, p.w / 22, p.h * 0.32));
+    // The earth under a surface is a mass, not a plank: the drawn depth runs
+    // well below the collision box. Collision is untouched, so this only ever
+    // adds visible ground under his feet.
+    const depth = Math.min(120, Math.max(16, p.h * 1.25));
     const n = Math.max(2, Math.min(14, Math.round(p.w / 26)));
     const tops = [];
     const bots = [];
@@ -272,7 +276,7 @@ export function createRenderer(canvas) {
       const rise = end ? 0 : noise01(seed, t) * topAmp;
       const dip = end ? 0 : (noise01(seed + 503, t) - 0.5) * 2 * botAmp;
       tops.push([x, p.y - rise]);
-      bots.push([x, p.y + p.h + dip]);
+      bots.push([x, p.y + p.h + depth + dip]);
     }
 
     const botsRev = bots.slice().reverse();
@@ -294,7 +298,7 @@ export function createRenderer(canvas) {
     const capLine = new Path2D();
     smoothRun(capLine, tops.map(([x, y]) => [x, y + capH]), true);
 
-    const shape = { sil, topLine, capPath, capLine, capH, tops, bots, seed };
+    const shape = { sil, topLine, capPath, capLine, capH, depth, tops, bots, seed };
     if (shapeCache.size > 400) shapeCache.clear();
     shapeCache.set(key, shape);
     return shape;
@@ -420,18 +424,18 @@ export function createRenderer(canvas) {
     ctx.save();
     ctx.clip(shape.sil);
     ctx.fillStyle = body;
-    ctx.fillRect(p.x - 10, p.y - 10, p.w + 20, p.h + 20);
+    ctx.fillRect(p.x - 10, p.y - 10, p.w + 20, p.h + shape.depth + 20);
 
     ctx.fillStyle = 'rgba(0, 0, 0, 0.10)';
     for (let gx = p.x + 7; gx < p.x + p.w - 3; gx += 23) {
-      for (let gy = p.y + capH + 6; gy < p.y + p.h - 3; gy += 19) {
+      for (let gy = p.y + capH + 6; gy < p.y + p.h + shape.depth - 3; gy += 19) {
         const k = ((gx * 31 + gy * 17) % 7);
         if (k < 3) ctx.fillRect(gx + k * 4, gy + k * 3, 3, 3);
       }
     }
     ctx.fillStyle = 'rgba(255, 255, 255, 0.07)';
     for (let gx = p.x + 15; gx < p.x + p.w - 3; gx += 31) {
-      for (let gy = p.y + capH + 12; gy < p.y + p.h - 3; gy += 27) {
+      for (let gy = p.y + capH + 12; gy < p.y + p.h + shape.depth - 3; gy += 27) {
         if (((gx * 13 + gy * 7) % 5) === 0) ctx.fillRect(gx, gy, 2, 2);
       }
     }

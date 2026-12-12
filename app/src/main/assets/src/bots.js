@@ -65,6 +65,11 @@ function spawnBot(world, i) {
   const bot = createSoldier(spot.x, spot.y);
   bot.isBot = true;
   bot.name = 'Bot ' + (i + 1);
+  // Two teams, split as evenly as the roster allows: every other bot joins the
+  // player's colour, the rest take the other one.
+  const myTeam = world.playerTeam || 'blue';
+  const otherTeam = myTeam === 'red' ? 'blue' : 'red';
+  bot.team = i % 2 === 0 ? myTeam : otherTeam;
   bot.hp = 100;
   bot.maxHp = 100;
   bot.dead = false;
@@ -119,9 +124,48 @@ export function update(world, dt) {
       continue;
     }
 
-    const dx = player.x - player.w / 2 - bot.x;
-    const dy = player.y - player.h / 2 - bot.y;
-    const dist = Math.hypot(dx, dy);
+    // Nearest enemy. The player counts when he is on the other colour, and so
+    // does every bot on the other colour: same colour never shoots same colour.
+    let target = null;
+    let tx = 0;
+    let ty = 0;
+    let dist = Infinity;
+    if (!player.dead && world.playerTeam !== bot.team) {
+      tx = player.x + player.w / 2;
+      ty = player.y + player.h / 2;
+      dist = Math.hypot(tx - bot.x, ty - bot.y);
+      target = player;
+    }
+    for (const other of bots) {
+      if (other === bot || other.dead || other.hp <= 0 || other.team === bot.team) continue;
+      const ox = other.x + other.w / 2;
+      const oy = other.y + other.h / 2;
+      const od = Math.hypot(ox - bot.x, oy - bot.y);
+      if (od < dist) { dist = od; target = other; tx = ox; ty = oy; }
+    }
+    if (!target) {
+      // Nobody to fight: walk the patrol and stay put otherwise.
+      bot.patrolTimer -= dt;
+      if (bot.patrolTimer <= 0) {
+        bot.patrolDir *= -1;
+        bot.patrolTimer = 1.5 + Math.random() * 1.5;
+      }
+      stepSoldier(bot, { moveX: bot.patrolDir, thrust: 0, aimAngle: bot.aimAngle || 0, firing: false, aimActive: true }, world.solids, dt);
+      continue;
+    }
+    const dx = tx - bot.x;
+    const dy = ty - bot.y;
+    // Is the shot actually open? A bot that can see an enemy behind a pillar
+    // used to stand there forever; now it walks toward the enemy until the line
+    // is clear, which is what makes two teams fight instead of stare.
+    const sight = (bot.tier && bot.tier.sightRange) || 650;
+    const clearLine = dist < sight && !lineBlocked(
+      bot.x + bot.w / 2,
+      bot.y + bot.h / 2,
+      tx,
+      ty,
+      world.solids
+    );
 
     const input = {
       moveX: 0,
@@ -136,6 +180,14 @@ export function update(world, dt) {
     if (dist > 420) input.moveX = Math.sign(dx);
     else if (dist < 300) input.moveX = -Math.sign(dx);
 
+    // No clear shot: close in, and climb if the enemy is above.
+    if (!clearLine && dist > 90) {
+      // Cover between them: climb over it rather than push at the wall. The
+      // jetpack is the game's whole movement language, so the bots use it.
+      input.moveX = Math.sign(dx);
+      if (bot.fuel > 0.15) input.thrust = 1;
+    }
+
     if (dy < -90 && bot.fuel > 0.15) input.thrust = 1; // the player is above: fly
 
     const sightFar = ((bot.tier && bot.tier.sightRange) || 650) * 1.4;
@@ -145,8 +197,9 @@ export function update(world, dt) {
         bot.patrolDir *= -1;
         bot.patrolTimer = 1.5 + Math.random() * 1.5;
       }
-      input.moveX = bot.patrolDir;
-      input.thrust = 0;
+      // Out of sight: head for the nearest enemy instead of wandering.
+      input.moveX = Math.sign(dx) || bot.patrolDir;
+      input.thrust = dy < -90 && bot.fuel > 0.15 ? 1 : 0;
     }
 
     bot.aimAngle = input.aimAngle;
@@ -161,24 +214,16 @@ export function update(world, dt) {
     bot.facing = Math.cos(bot.aimAngle) >= 0 ? 1 : -1; // body follows the gun
 
     bot.fireTimer -= dt;
-    const guarded = player.guard > 0; // brief protection after a respawn
-    const sight = (bot.tier && bot.tier.sightRange) || 650;
-    if (!player.dead && !guarded && dist < sight) {
+    const guarded = target === player && player.guard > 0; // brief protection after a respawn
+    if (!target.dead && !guarded && dist < sight) {
       bot.targetTimer = (bot.targetTimer || 0) + dt;
     } else {
       bot.targetTimer = 0;
     }
-    if (!player.dead && !guarded && dist < sight && bot.targetTimer >= bot.reaction && bot.fireTimer <= 0) {
-      const clear = !lineBlocked(
-        bot.x + bot.w / 2,
-        bot.y + bot.h / 2,
-        player.x + player.w / 2,
-        player.y + player.h / 2,
-        world.solids
-      );
-      if (clear) {
+    if (!target.dead && !guarded && dist < sight && bot.targetTimer >= bot.reaction && bot.fireTimer <= 0) {
+      if (clearLine) {
         const m = muzzlePoint(bot);
-        spawnBullet(world, m.x, m.y, m.angle + bot.aimJitter, bot.weapon, 'bot', bot.name);
+        spawnBullet(world, m.x, m.y, m.angle + bot.aimJitter, bot.weapon, 'bot', bot.name, bot.team);
         // His files set every gun to a 45 ms interval, which is a maxed-out mod
         // menu, not a soldier. A bot firing at 45 ms would delete him before he
         // saw it, so a bot's trigger pull is its own timer. This number is mine.
@@ -210,7 +255,7 @@ export function draw(ctx, world) {
     // Team colour, on the ground under him: his rule is that the same colour
     // cannot hurt its own, so the colour has to be readable at a glance.
     ctx.save();
-    ctx.strokeStyle = (world.playerTeam === 'red') ? '#3b82f6' : '#ef4444';
+    ctx.strokeStyle = (bot.team === world.playerTeam) ? '#3b82f6' : '#ef4444';
     ctx.lineWidth = 2;
     ctx.beginPath();
     ctx.ellipse(left + SOLDIER.width / 2, top + SOLDIER.height + 2, 15, 4, 0, 0, Math.PI * 2);

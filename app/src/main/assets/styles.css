@@ -789,3 +789,171 @@ body {
 #scoreboard .sb-head{color:#8fa3b8;font-size:12px}
 #scoreboard .sb-row span:nth-child(2),#scoreboard .sb-row span:nth-child(3),#scoreboard .sb-head span:nth-child(2),#scoreboard .sb-head span:nth-child(3){text-align:center}
 #scoreboard #sb-close{margin-top:12px;width:100%;background:#22303d;color:#cfe0f0;border:0;border-radius:8px;padding:10px;font:14px system-ui,sans-serif}
+
+/* ---------- HUD v3: team bars, kill feed, health, ammo ----------
+   Dark plates behind every piece of text so it reads over both the pale sky and
+   the dark earth. Absolute left/right, never flex order, because the page is
+   rtl. */
+#hud { color: #fff; }
+
+#team-bar {
+  position: absolute;
+  top: calc(6px + env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  direction: ltr;
+}
+
+.team-plate {
+  display: flex;
+  align-items: center;
+  background: rgba(10, 14, 20, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 4px;
+  overflow: hidden;
+  text-shadow: none;
+}
+
+.team-name {
+  padding: 3px 9px;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+#team-mine .team-name { color: #8ecbff; }
+#team-theirs .team-name { color: #ff9d9d; }
+
+.team-kills {
+  padding: 3px 8px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  background: rgba(255, 255, 255, 0.12);
+  border-left: 1px solid rgba(255, 255, 255, 0.16);
+  border-right: 1px solid rgba(255, 255, 255, 0.16);
+  min-width: 26px;
+  text-align: center;
+}
+
+#weapon-sil { display: block; margin: 0 6px; }
+
+#timer-plate {
+  display: flex;
+  align-items: center;
+  padding: 2px 12px;
+  background: rgba(10, 14, 20, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 4px;
+}
+
+#timer-label {
+  font-size: 16px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.5px;
+  text-shadow: none;
+}
+
+#kill-feed {
+  position: absolute;
+  top: calc(64px + env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  max-width: 76vw;
+  text-shadow: none;
+}
+
+#kill-feed .feed-line {
+  background: rgba(10, 14, 20, 0.7);
+  border-radius: 3px;
+  padding: 1px 8px;
+  font-size: 11px;
+  white-space: nowrap;
+  color: #cbd5e1;
+}
+
+#kill-feed .feed-line.good { color: #7ee787; }
+#kill-feed .feed-line.bad { color: #ff7b72; }
+#kill-feed .feed-line.info { color: #a8b6c9; }
+
+#health-plate {
+  position: absolute;
+  left: calc(12px + env(safe-area-inset-left));
+  bottom: calc(150px + env(safe-area-inset-bottom));
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 8px;
+  background: rgba(10, 14, 20, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 4px;
+  text-shadow: none;
+}
+
+.hp-stack { display: flex; flex-direction: column; gap: 2px; }
+
+#health-plate .vbar { width: 96px; height: 9px; }
+#health-plate .vbar.thin { height: 4px; }
+
+#hp-number {
+  font-size: 14px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  min-width: 26px;
+  text-align: right;
+}
+
+#ammo-plate {
+  position: absolute;
+  right: calc(12px + env(safe-area-inset-right));
+  bottom: calc(250px + env(safe-area-inset-bottom));
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 9px;
+  background: rgba(10, 14, 20, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 4px;
+  text-shadow: none;
+}
+
+#ammo-label {
+  font-size: 18px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  min-width: 30px;
+  text-align: right;
+}
+
+#ammo-plate .grenade-num {
+  font-size: 12px;
+  opacity: 0.75;
+  padding-left: 6px;
+  border-left: 1px solid rgba(255, 255, 255, 0.18);
+}
+
+#status-text {
+  position: absolute;
+  top: calc(38px + env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 10px;
+  color: #ffe9a8;
+  opacity: 0.85;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
+  white-space: nowrap;
+}
+
+/* Keep the score button clear of the team bar and the kill feed: it moves to
+   the top right corner. */
+#score-btn { left: auto; right: calc(12px + env(safe-area-inset-right)); transform: none; margin-top: 0; top: calc(44px + env(safe-area-inset-top)); }
+
+/* Ammo plate sits above the fire button, clear of the utility buttons. */
+#ammo-plate { bottom: calc(300px + env(safe-area-inset-bottom)); }
