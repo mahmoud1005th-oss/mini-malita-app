@@ -30,6 +30,39 @@ export const BODIES = {
   body3: { img: 'body3', w: 174, h: 313, head: { x: 40, y: 0, w: 104, h: 100 } },
 };
 
+// The leg rig is ours, not his, so it has to pick a colour from what the
+// character is wearing: a dressed character walking on bare skin reads wrong.
+// Most common solid pixel wins, the same rule the sprite legs use.
+const colorCache = {};
+function dominantColor(img, key) {
+  if (!img || !key) return null;
+  if (colorCache[key] !== undefined) return colorCache[key];
+  let out = null;
+  try {
+    const c = document.createElement('canvas');
+    c.width = img.naturalWidth;
+    c.height = img.naturalHeight;
+    const g = c.getContext('2d');
+    g.drawImage(img, 0, 0);
+    const d = g.getImageData(0, 0, c.width, c.height).data;
+    const votes = new Map();
+    for (let i = 0; i < d.length; i += 4) {
+      if (d[i + 3] < 200) continue;
+      const k = `${d[i] >> 4},${d[i + 1] >> 4},${d[i + 2] >> 4}`;
+      const v = votes.get(k) || { n: 0, r: 0, g: 0, b: 0 };
+      v.n += 1; v.r += d[i]; v.g += d[i + 1]; v.b += d[i + 2];
+      votes.set(k, v);
+    }
+    let best = null;
+    for (const v of votes.values()) if (!best || v.n > best.n) best = v;
+    if (best) out = `rgb(${Math.round(best.r / best.n)},${Math.round(best.g / best.n)},${Math.round(best.b / best.n)})`;
+  } catch (err) {
+    out = null; // no canvas or a tainted sheet: fall back to the skin tone
+  }
+  colorCache[key] = out;
+  return out;
+}
+
 export function isReady(parts) {
   const b = BODIES[parts && parts.body];
   return !!(b && piece(b.img));
@@ -95,7 +128,12 @@ export function drawCharacter(ctx, x, feetY, height, parts, opts = {}) {
   const hipY = -h * 0.27;
   ctx.save();
   const swing = opts.swing == null ? 0.12 : opts.swing;
-  drawLegRig(ctx, w, hipY, swing, phase, flying, { leg: '#e3b087', boot: '#232a33', thick: 1.2 });
+  const pants = piece(parts.pants);
+  drawLegRig(ctx, w, hipY, swing, phase, flying, {
+    leg: dominantColor(pants, parts.pants) || '#e3b087',
+    boot: '#232a33',
+    thick: 1.2,
+  });
   ctx.restore();
 
   // the body, with its own painted legs clipped away below the hip line
@@ -108,7 +146,6 @@ export function drawCharacter(ctx, x, feetY, height, parts, opts = {}) {
   ctx.restore();
 
   // clothing: trousers over the hip line, then the shirt over the torso
-  const pants = piece(parts.pants);
   if (pants) {
     const pw = w * PANTS_W;
     const ph = pw * (pants.naturalHeight / pants.naturalWidth);
