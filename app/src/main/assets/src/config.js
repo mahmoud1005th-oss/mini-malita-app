@@ -52,6 +52,7 @@ export const PHYS = {
 };
 
 export const DAMAGE = TUNING.damage;
+export const WIKI_DAMAGE = TUNING.wikiBulletDamage;
 export const BOTS = TUNING.bots;
 export const CAMERA = TUNING.camera;
 export const NET = TUNING.net;

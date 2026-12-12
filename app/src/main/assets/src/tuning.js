@@ -50,8 +50,8 @@ export const TUNING = {
   },
 
   rules: {
-    hitsToDie: 3,          // his rule: a normal weapon kills in three hits at close range
-    normalDamage: 33,      // a third of 100 health
+    // His three-hit rule is CANCELLED (his decision, 12 Dec). Damage per bullet
+    // now comes from the real game's stats table, see wikiBulletDamage below.
     oneShotWeapons: ['sniper'],
     explosionDamage: 150,
     fastInterval: 0.12,
@@ -74,9 +74,8 @@ export const TUNING = {
   },
 
   // The real game's damage per bullet, from the Mini Militia Classic wiki stats
-  // table (v0.10.5). NOT APPLIED: the build currently gives every ordinary gun
-  // 33 so his three-hit rule holds. Applying this table is one edit in
-  // weapons.js and nothing else. At 100 health these are the hits to kill:
+  // table (v0.10.5). APPLIED: weapons.js reads this table, so a change here is
+  // a change to every gun. At 100 health these are the hits to kill:
   // ak47 10, uzi 7, mp5 7, tec9 10, m4 14, tavor 9, xm8 8, deagle 8,
   // goldeneagle 10, magnum 30, minigun 30, m14 36, sniper 75, spas12 25,
   // aa20 8, flame 20, laser 6, saw 20.
@@ -95,9 +94,13 @@ export const TUNING = {
   bots: {
     count: 5,
     tiers: [
-      { name: 'easy', reactionMs: 900, aimErrorRad: 0.22, sightRange: 480 },
-      { name: 'medium', reactionMs: 550, aimErrorRad: 0.12, sightRange: 650 },
-      { name: 'hard', reactionMs: 320, aimErrorRad: 0.06, sightRange: 820 },
+      // burstShots and pause: a bot fires its weapon at the weapon's own rate
+      // for a few rounds, then stops, the way a player does. Without this a bot
+      // firing once every 1.2 s with real per-bullet damage would take half a
+      // minute to kill anyone.
+      { name: 'easy', reactionMs: 900, aimErrorRad: 0.22, sightRange: 480, burstShots: 3, pauseMin: 0.7, pauseMax: 1.3 },
+      { name: 'medium', reactionMs: 550, aimErrorRad: 0.12, sightRange: 650, burstShots: 5, pauseMin: 0.45, pauseMax: 0.9 },
+      { name: 'hard', reactionMs: 320, aimErrorRad: 0.06, sightRange: 820, burstShots: 8, pauseMin: 0.25, pauseMax: 0.6 },
     ],
     respawnSeconds: 2.5,
     fireIntervalMin: 0.9, // seconds between one bot's trigger pulls

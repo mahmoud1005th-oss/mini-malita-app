@@ -75,6 +75,7 @@ function spawnBot(world, i) {
   bot.aimJitter = (Math.random() - 0.5) * bot.tier.aimErrorRad;
   bot.aimTimer = 0.4 + Math.random() * 0.6;
   bot.targetTimer = 0; // seconds this bot has had the player in sight
+  bot.burstLeft = bot.tier.burstShots || 5;
   bot.respawnTimer = 0;
   bot.patrolDir = i % 2 === 0 ? 1 : -1;
   bot.patrolTimer = 1.5 + Math.random();
@@ -162,7 +163,18 @@ export function update(world, dt) {
         // His files set every gun to a 45 ms interval, which is a maxed-out mod
         // menu, not a soldier. A bot firing at 45 ms would delete him before he
         // saw it, so a bot's trigger pull is its own timer. This number is mine.
-        bot.fireTimer = BOTS.fireIntervalMin + Math.random() * (BOTS.fireIntervalMax - BOTS.fireIntervalMin);
+        // Fire at the weapon's real rate, in bursts, then pause. This is what
+        // makes real per-bullet damage work: an AK47 at 0.1 s between shots is
+        // a real threat, one shot every 1.2 s is a spectator.
+        bot.burstLeft -= 1;
+        if (bot.burstLeft <= 0) {
+          bot.burstLeft = bot.tier.burstShots || 5;
+          const lo = bot.tier.pauseMin || 0.45;
+          const hi = bot.tier.pauseMax || 0.9;
+          bot.fireTimer = lo + Math.random() * (hi - lo);
+        } else {
+          bot.fireTimer = bot.weapon.fireInterval;
+        }
       }
     }
 

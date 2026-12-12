@@ -10,7 +10,7 @@
 // twice. A bullet bounces off a wall at most once (a grazing ricochet) and is
 // consumed on the next contact, so nothing bounces forever.
 
-import { DAMAGE, SOLDIER } from './config.js?v=33';
+import { DAMAGE, SOLDIER, WIKI_DAMAGE } from './config.js?v=33';
 import { lineBlocked, segmentHitsRect } from './collision.js?v=33';
 import * as fx from './fx.js?v=33';
 import * as Sprites from './sprites.js?v=33';
@@ -26,9 +26,9 @@ export const WEAPONS = [
   // seconds between shots, so 0.1 becomes 100 ms. Every row below marked WIKI
   // takes both numbers from that table.
   //
-  // Five weapons have no published number anywhere: they keep his own values and
-  // are marked HIS. The Desert Eagle also keeps his numbers, because the wiki's
-  // 8 damage every 0.25 s is 13 hits to kill, which is not a Desert Eagle.
+  // Five weapons have no published number anywhere: they keep his own values
+  // and are marked HIS. Damage here is only a fallback: the real per-weapon
+  // numbers are applied from tuning.js (wikiBulletDamage) in the map below.
   { id: 'minieagle', name: 'Mini Eagle', damage: 33, intervalMs: 45, pellets: 1, speed: 1400, spread: 0.02, life: 0.8, tint: '#ffd166' }, // HIS, no source
   { id: 'magnum', name: 'Magnum', damage: 30, intervalMs: 600, pellets: 1, speed: 1600, spread: 0.015, life: 0.9, tint: '#f6e05e' }, // WIKI
   { id: 'uzi', name: 'Uzi', damage: 7, intervalMs: 100, pellets: 1, speed: 1500, spread: 0.06, life: 0.8, tint: '#a29bfe' }, // WIKI
@@ -64,7 +64,14 @@ export const WEAPONS = [
   { id: 'emp', name: 'EMP Gun', damage: 33, intervalMs: 45, pellets: 1, speed: 2200, spread: 0.02, life: 0.9, tint: '#1e90ff' }, // WIKI
   { id: 'crossbow', name: 'Explosive Crossbow', damage: 100, intervalMs: 900, pellets: 1, speed: 1400, spread: 0.01, life: 1.2, tint: '#1abc9c', explosive: true, blast: 110 }, // HIS, no source
   { id: 'm99', name: 'M99 Heavy Sniper', damage: 100, intervalMs: 900, pellets: 1, speed: 3000, spread: 0.004, life: 1.4, tint: '#a3d8ff' }, // HIS, no source
-].map((w) => ({ ...w, fireInterval: w.intervalMs / 1000 }));
+].map((w) => ({
+  ...w,
+  fireInterval: w.intervalMs / 1000,
+  // His decision, 12 Dec: use the game's established stats, not his three-hit
+  // rule. The wiki's damage per bullet wins wherever it has a value; the
+  // weapons with no published number keep his.
+  damage: WIKI_DAMAGE[w.id] != null ? WIKI_DAMAGE[w.id] : w.damage,
+}));
 
 const GRENADE = {
   fuse: 1.6,
