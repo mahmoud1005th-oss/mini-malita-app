@@ -663,6 +663,10 @@ function step(dt) {
       world.score.deaths++;
       const by = world.killedBy;
       const withWhat = world.killedWith;
+      {
+        const killer = (world.bots || []).find((b) => b.name === by);
+        Weapons.creditKill(world, killer ? killer.team : (world.playerTeam === 'red' ? 'blue' : 'red'));
+      }
       fx.killFeed(world, by || 'Bot', window.__playerName || 'You', withWhat || 'WEAPON', 'bad');
       world.killedBy = null;
       world.killedWith = null;

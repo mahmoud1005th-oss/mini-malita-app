@@ -100,6 +100,9 @@ export function createHud({
   }
 
   function teamKills(world, team) {
+    // The world's own tally: it survives a bot dying and respawning, which the
+    // per-bot count does not.
+    if (world.teamKills) return world.teamKills[team] || 0;
     let n = 0;
     for (const b of world.bots || []) {
       if ((b.team || 'red') === team) n += b.kills || 0;
@@ -113,8 +116,8 @@ export function createHud({
     if (ui.nameMine) ui.nameMine.textContent = TEAM_NAMES[mine] || mine;
     if (ui.nameTheirs) ui.nameTheirs.textContent = TEAM_NAMES[theirs] || theirs;
     const score = world.score || {};
-    const myKills = teamKills(world, mine) + (score.kills || 0);
-    const theirKills = teamKills(world, theirs) + (score.deaths || 0);
+    const myKills = teamKills(world, mine);
+    const theirKills = teamKills(world, theirs);
     if (ui.killsMine) ui.killsMine.textContent = String(myKills);
     if (ui.killsTheirs) ui.killsTheirs.textContent = String(theirKills);
     if (ui.hpNumber) ui.hpNumber.textContent = String(Math.max(0, Math.round(player.hp)));

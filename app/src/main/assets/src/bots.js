@@ -5,7 +5,7 @@
 // timer here is in seconds and driven by the fixed step, so nothing keeps
 // counting while the game is paused.
 
-import { BOTS, SOLDIER } from './config.js?v=33';
+import { BOTS, SOLDIER, RULES } from './config.js?v=33';
 import { createSoldier, stepSoldier } from './physics.js?v=33';
 import { lineBlocked } from './collision.js?v=33';
 import { WEAPONS, spawnBullet, muzzlePoint } from './weapons.js?v=33';
@@ -50,8 +50,16 @@ export function init(world) {
 
 function spawnBot(world, i) {
   const spots = world.botSpawns || SPAWNS;
-  // Spawn away from the player: a bot that appears beside him is a death
-  // sentence, not a fight.
+  // Two teams, split as evenly as the roster allows: every other bot joins the
+  // player's colour, the rest take the other one.
+  const myTeam = world.playerTeam || 'blue';
+  const otherTeam = myTeam === 'red' ? 'blue' : 'red';
+  const team = i % 2 === 0 ? myTeam : otherTeam;
+
+  // Where to appear. Away from the player, so a bot that appears beside him is
+  // not a death sentence, and for a bot with an enemy already on the map, as
+  // close to that enemy as the spawn points allow. A bot that starts on the far
+  // side of the map spends the match walking, and the tally never moves.
   const pl = world.player;
   let spot = spots[i % spots.length];
   if (pl) {
@@ -62,17 +70,63 @@ function spawnBot(world, i) {
       spot = cand;
     }
   }
+  const enemies = (world.bots || []).filter((b) => b && b.team && b.team !== team && !b.dead && b.hp > 0);
+  const others = (world.bots || []).filter((b) => b && !b.dead && b.hp > 0);
+  if (enemies.length) {
+    let best = null;
+    let bestD = Infinity;
+    for (const cand of spots) {
+      // Never stand a bot on top of another one: two bodies in the same spot
+      // cannot shoot each other, they just share a pixel.
+      let clear = true;
+      for (const o of others) {
+        if (Math.hypot(cand.x - o.x, cand.y - o.y) < 120) { clear = false; break; }
+      }
+      if (!clear) continue;
+      for (const e of enemies) {
+        const d = Math.hypot(cand.x - e.x, cand.y - e.y);
+        if (d < bestD) { bestD = d; best = cand; }
+      }
+    }
+    if (best) spot = best;
+
+    // Still far from the enemy: come back into the fight beside him rather than
+    // on a ledge across the map. The spot is checked against the map's solids
+    // and against the other bodies, so nobody spawns inside rock or inside a
+    // team-mate.
+    if (bestD > 420) {
+      const e = enemies[0];
+      const options = [
+        { x: e.x - 220, y: e.y },
+        { x: e.x + 220, y: e.y },
+        { x: e.x - 160, y: e.y },
+        { x: e.x + 160, y: e.y },
+      ];
+      for (const cand of options) {
+        const inRock = (world.solids || []).some((r) =>
+          cand.x + 20 > r.x && cand.x - 20 < r.x + r.w && cand.y + 24 > r.y && cand.y - 24 < r.y + r.h);
+        if (inRock) continue;
+        let crowded = false;
+        for (const o of others) {
+          if (Math.hypot(cand.x - o.x, cand.y - o.y) < 120) { crowded = true; break; }
+        }
+        if (crowded) continue;
+        spot = cand;
+        break;
+      }
+    }
+  }
+
   const bot = createSoldier(spot.x, spot.y);
   bot.isBot = true;
   bot.name = 'Bot ' + (i + 1);
-  // Two teams, split as evenly as the roster allows: every other bot joins the
-  // player's colour, the rest take the other one.
-  const myTeam = world.playerTeam || 'blue';
-  const otherTeam = myTeam === 'red' ? 'blue' : 'red';
-  bot.team = i % 2 === 0 ? myTeam : otherTeam;
+  bot.team = team;
   bot.hp = 100;
   bot.maxHp = 100;
   bot.dead = false;
+  // His rule: three seconds of protection after a spawn. Bots get it too, or a
+  // bot that comes back next to an enemy is dead before it can turn round.
+  bot.guard = RULES.shieldSeconds;
   // Difficulty, from the three-tier table in tuning.js. Reaction time, aim
   // error and sight range are the three numbers that decide how deadly a bot
   // is; a match carries one of each tier, then repeats.
@@ -117,6 +171,8 @@ export function update(world, dt) {
 
   for (let i = 0; i < bots.length; i++) {
     const bot = bots[i];
+
+    if (bot.guard > 0) bot.guard = Math.max(0, bot.guard - dt);
 
     if (bot.dead || bot.hp <= 0) {
       bot.respawnTimer -= dt; // simulation clock, never setTimeout
@@ -175,31 +231,46 @@ export function update(world, dt) {
       aimActive: true,
     };
 
-    // Keep a fighting distance. At 140 px the aim cone is so narrow that every
-    // shot lands, which is how a bot deleted the player seconds after spawn.
-    if (dist > 420) input.moveX = Math.sign(dx);
-    else if (dist < 300) input.moveX = -Math.sign(dx);
+    // Three states, in order: hold and shoot when the shot is open, otherwise
+    // approach and jetpack toward the enemy until it is, and if the bot stops
+    // making progress it hops. Pathing stays this simple on purpose - the maps
+    // are ledges, so "walk at him and fly over what is in the way" is enough.
+    const holdRange = Math.min(sight, 460);
+    const inRange = dist <= holdRange;
 
-    // No clear shot: close in, and climb if the enemy is above.
-    if (!clearLine && dist > 90) {
-      // Cover between them: climb over it rather than push at the wall. The
-      // jetpack is the game's whole movement language, so the bots use it.
+    // Height matters more than distance: a bot only climbs while the enemy is
+    // above it. Climbing whenever the line was blocked pinned both bots to the
+    // ceiling of the map, where they hovered and never fired.
+    const dyT = ty - (bot.y + bot.h / 2);
+    if (inRange && clearLine) {
+      // Hold: keep the distance that makes the shot land, drift back if the
+      // enemy is on top of the bot.
+      input.moveX = dist < 150 ? -Math.sign(dx) : 0;
+      input.thrust = dyT < -70 ? 1 : 0;
+    } else {
+      // Approach: walk at the enemy, climb only when he is above, and hop when
+      // standing on something that is in the way.
       input.moveX = Math.sign(dx);
-      if (bot.fuel > 0.15) input.thrust = 1;
+      input.thrust = dyT < -70 ? 1 : 0;
+      if (!clearLine && bot.onGround) input.thrust = 1;
     }
 
-    if (dy < -90 && bot.fuel > 0.15) input.thrust = 1; // the player is above: fly
-
-    const sightFar = ((bot.tier && bot.tier.sightRange) || 650) * 1.4;
-    if (dist > sightFar) {
-      bot.patrolTimer -= dt;
-      if (bot.patrolTimer <= 0) {
-        bot.patrolDir *= -1;
-        bot.patrolTimer = 1.5 + Math.random() * 1.5;
-      }
-      // Out of sight: head for the nearest enemy instead of wandering.
-      input.moveX = Math.sign(dx) || bot.patrolDir;
-      input.thrust = dy < -90 && bot.fuel > 0.15 ? 1 : 0;
+    // Stuck detector: if the bot has not moved for a moment while approaching,
+    // hop. This is what breaks the "pressed against a wall" case.
+    bot.lastX = bot.lastX == null ? bot.x : bot.lastX;
+    bot.stuckT = bot.stuckT || 0;
+    if (!inRange || !clearLine) {
+      if (Math.abs(bot.x - bot.lastX) < 1.5) bot.stuckT += dt;
+      else bot.stuckT = 0;
+      bot.lastX = bot.x;
+      // Pressed against cover: climb it. The climb is a burst, not a standing
+      // order, so a bot cannot pin itself to the ceiling the way it did when
+      // "line blocked" meant "thrust forever".
+      if (bot.stuckT > 0.5) input.thrust = 1;
+      if (bot.stuckT > 2.6) { bot.stuckT = 0; bot.lastX = bot.x; input.moveX = -input.moveX; }
+    } else {
+      bot.stuckT = 0;
+      bot.lastX = bot.x;
     }
 
     bot.aimAngle = input.aimAngle;
@@ -220,7 +291,7 @@ export function update(world, dt) {
     } else {
       bot.targetTimer = 0;
     }
-    if (!target.dead && !guarded && dist < sight && bot.targetTimer >= bot.reaction && bot.fireTimer <= 0) {
+    if (!target.dead && !guarded && inRange && bot.targetTimer >= bot.reaction && bot.fireTimer <= 0) {
       if (clearLine) {
         const m = muzzlePoint(bot);
         spawnBullet(world, m.x, m.y, m.angle + bot.aimJitter, bot.weapon, 'bot', bot.name, bot.team);

@@ -164,6 +164,14 @@ export function muzzlePoint(entity) {
   };
 }
 
+// Team tallies live on the world, not on a bot: a bot that dies and respawns
+// is a new object, and its kills used to vanish with it.
+export function creditKill(world, team) {
+  if (!world.teamKills) world.teamKills = { blue: 0, red: 0 };
+  const t = team || 'red';
+  world.teamKills[t] = (world.teamKills[t] || 0) + 1;
+}
+
 export function spawnBullet(world, x, y, angle, weapon, owner, shooterName, team) {
   world.weapons.bullets.push({
     x,
@@ -281,6 +289,7 @@ function blastAt(world, cx, cy, radius, damage) {
   }
   for (const bot of world.bots || []) {
     if (bot.dead || bot.hp <= 0) continue;
+    if (bot.guard > 0) continue;                            // spawn shield
     if (bot.team === (world.playerTeam || 'blue')) continue; // same colour immune
     const bx = bot.x + bot.w / 2;
     const by = bot.y + bot.h / 2;
@@ -288,9 +297,10 @@ function blastAt(world, cx, cy, radius, damage) {
       bot.hp -= damage;
       if (bot.hp <= 0) {
         bot.dead = true;
-        bot.respawnTimer = 2.5;
+        bot.respawnTimer = RULES.respawnSeconds;
         world.weapons.kills++;
         world.score.kills++;
+        creditKill(world, world.playerTeam || 'blue');
         fx.killFeed(world, meName(), bot.name || 'Bot', 'GRENADE', 'good');
       }
     }
@@ -320,6 +330,7 @@ function explode(world, g) {
 
   for (const bot of world.bots || []) {
     if (bot.dead || bot.hp <= 0) continue;
+    if (bot.guard > 0) continue;                            // spawn shield
     if (bot.team === (world.playerTeam || 'blue')) continue; // same colour immune
     const bx = bot.x + bot.w / 2;
     const by = bot.y + bot.h / 2;
@@ -328,9 +339,10 @@ function explode(world, g) {
       bot.hp -= GRENADE.damage; // no falloff: an explosion one-shots
       if (bot.hp <= 0) {
         bot.dead = true;
-        bot.respawnTimer = 2.5;
+        bot.respawnTimer = RULES.respawnSeconds;
         world.weapons.kills++;
         world.score.kills++;
+        creditKill(world, world.playerTeam || 'blue');
         fx.killFeed(world, meName(), bot.name || 'Bot', 'GRENADE', 'good');
       }
     }
@@ -377,6 +389,7 @@ export function meleeSwing(world) {
   let hit = false;
   for (const bot of world.bots || []) {
     if (bot.dead || bot.hp <= 0) continue;
+    if (bot.guard > 0) continue;                            // spawn shield
     if (bot.team === (world.playerTeam || 'blue')) continue; // same colour immune
     const bx = bot.x + bot.w / 2;
     const by = bot.y + bot.h / 2;
@@ -395,6 +408,7 @@ export function meleeSwing(world) {
       bot.respawnTimer = 2.5;
       w.kills++;
       world.score.kills++;
+      creditKill(world, world.playerTeam || 'blue');
       fx.killFeed(world, meName(), bot.name || 'Bot', 'MACHETE', 'good');
     }
   }
@@ -456,8 +470,7 @@ export function update(world, dt) {
     if (!dead && b.owner === 'player') {
       for (const bot of world.bots || []) {
         if (bot.dead || bot.hp <= 0) continue;
-        // His rule: the same colour cannot hurt its own. Bots are one team and
-        // the player is the other, so a bullet only ever hits across teams.
+        if (bot.guard > 0) continue; // spawn shield, same rule as the player
         if (bot.team === b.team) continue; // same colour cannot hurt its own
         if (hitsEntity(px, py, b.x, b.y, bot)) {
           if (b.explosive) blastAt(world, b.x, b.y, b.blast, b.damage);
@@ -474,6 +487,7 @@ export function update(world, dt) {
             w.kills++;
             world.score.kills++;
             bot.deaths = (bot.deaths || 0) + 1;
+            creditKill(world, world.playerTeam || 'blue');
             if (bot.weapon) Pickups.dropWeapon(world, bot.x, bot.y, bot.weapon.id);
             fx.killFeed(world, meName(), bot.name || 'Bot', b.weaponName, 'good');
           }
@@ -508,6 +522,7 @@ export function update(world, dt) {
       // the two teams a real fight instead of a shooting gallery.
       if (!dead) for (const bot of world.bots || []) {
         if (bot.dead || bot.hp <= 0) continue;
+        if (bot.guard > 0) continue;            // spawn shield
         if (bot.name === b.shooter) continue;   // never his own bullet
         if (bot.team === b.team) continue;      // same colour immune
         if (hitsEntity(px, py, b.x, b.y, bot)) {
@@ -520,6 +535,7 @@ export function update(world, dt) {
             const killer = (world.bots || []).find((x) => x.name === b.shooter);
             if (killer) killer.kills = (killer.kills || 0) + 1;
             if (bot.weapon) Pickups.dropWeapon(world, bot.x, bot.y, bot.weapon.id);
+            creditKill(world, b.team);
             const tone = (b.team === world.playerTeam) ? 'good' : 'bad';
             fx.killFeed(world, b.shooter || 'Bot', bot.name || 'Bot', b.weaponName, tone);
           }
