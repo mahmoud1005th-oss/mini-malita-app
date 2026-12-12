@@ -401,6 +401,27 @@ export function createRenderer(canvas) {
       const moving = player.onGround && Math.abs(player.vx) > 20;
       const bob = moving ? Math.sin(world.time * 14) * 1.6 : 0;
       const artY = py + SOLDIER.height - ART_FEET * artScale + bob;
+      // Landing settle: for a fifth of a second after he touches down the
+      // upper body sinks and widens, the way weight reads on a landing.
+      const landT = world.landAt != null ? Math.max(0, 1 - (world.time - world.landAt) / 0.20) : 0;
+      const settle = landT * Math.min(1, (world.landHard || 0) / 700);
+      // Respawning: he appears and settles in, instead of popping into place.
+      const spawnT = world.spawnAt != null ? Math.min(1, (world.time - world.spawnAt) / 0.35) : 1;
+      const appear = 0.55 + 0.45 * spawnT;
+      // Dying: he tips over where he fell instead of freezing mid-stride.
+      const deathT = player.dead && world.deadAt != null
+        ? Math.min(1, (world.time - world.deadAt) / 0.45) : 0;
+      const flash = world.muzzleFlash > 0 ? Math.min(1, world.muzzleFlash / 0.06) : 0;
+      ctx.save();
+      if (deathT > 0) {
+        ctx.translate(px, py + SOLDIER.height);
+        ctx.rotate(-1.35 * deathT);
+        ctx.globalAlpha = 1 - 0.45 * deathT;
+        ctx.translate(-px, -(py + SOLDIER.height));
+      }
+      ctx.translate(px, py + SOLDIER.height);
+      ctx.scale(appear, appear * (1 - 0.16 * settle) * (1 + 0.10 * settle));
+      ctx.translate(-px, -(py + SOLDIER.height));
       Art.drawSoldier(ctx, {
       x: px,
       y: artY,
@@ -414,7 +435,29 @@ export function createRenderer(canvas) {
       cfg: world.character && world.character.cfg,
       isBot: false,
       flash: player.hitFlash > 0,
+      muzzleFlash: flash,
       });
+      // The flash on the gun itself, timed by the shot rather than by a
+      // decaying value: it is here for the 60 ms the weapon sets.
+      if (flash > 0) {
+        const m = Weapons.muzzlePoint({ x: px, y: py, aimAngle: player.aimAngle });
+        const a = player.aimAngle;
+        const len = 7 + 7 * flash;
+        const wid = 3 + 3.4 * flash;
+        ctx.save();
+        ctx.translate(m.x, m.y);
+        ctx.rotate(a);
+        ctx.fillStyle = `rgba(255, 240, 170, ${0.55 + 0.45 * flash})`;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(len, -wid);
+        ctx.lineTo(len * 0.62, 0);
+        ctx.lineTo(len, wid);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+      ctx.restore();
     }
 
     // his own name over his head, so his soldier is never mistaken for a bot

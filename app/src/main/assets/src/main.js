@@ -541,6 +541,7 @@ function applyMap(index) {
   player.vy = 0;
   player.hp = player.maxHp;
   player.dead = false;
+  world.spawnAt = world.time;
   Pickups.init(world);
   Bots.init(world);
   if (Network.isOnline()) Bots.clear(world);
@@ -559,6 +560,7 @@ function respawn() {
   player.fuel = 1;
   player.hp = player.maxHp;
   player.dead = false;
+  world.spawnAt = world.time;
   player.fallDamage = 0;
   player.guard = RULES.shieldSeconds; // his rule: 3 s of protection after a respawn
   world.respawnTimer = 0;
@@ -616,6 +618,11 @@ function step(dt) {
   if (contact && contact.landed && contact.landedSpeed > 420) {
     fx.smoke(world, player.x + player.w / 2, player.y + player.h / 2, 4, 'rgba(200,190,170,');
   }
+  // The landing pose needs to know when and how hard he touched down.
+  if (contact && contact.landed) {
+    world.landAt = world.time;
+    world.landHard = contact.landedSpeed || 0;
+  }
 
   if (player.guard > 0) player.guard = Math.max(0, player.guard - dt);
 
@@ -638,6 +645,7 @@ function step(dt) {
   fx.stepFeed(world, dt);
 
   if (player.dead) {
+    if (world.deadAt == null) world.deadAt = world.time;
     if (!world.respawnTimer) {
       world.respawnTimer = RULES.respawnSeconds; // his rule: 5 s, on the simulation clock
       world.score.deaths++;

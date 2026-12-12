@@ -200,6 +200,9 @@ function fire(world, entity, weapon, owner) {
   // do not feel the same.
   const heft = Math.min(1.6, 0.5 + weapon.damage / 45);
   fx.muzzleFlash(world, m.x, m.y, angle, weapon.tint, heft);
+  // A flash with a duration of its own, so the gun's flash lasts a set time
+  // instead of however long a decaying recoil value happens to last.
+  world.muzzleFlash = 0.06;
   fx.shake(world, 1.4 + weapon.damage * 0.09);
   if (owner === 'player') {
     world.camKick = {
@@ -395,6 +398,7 @@ export function update(world, dt) {
   const snap = world.input || {};
 
   if (w.cooldown > 0) w.cooldown -= dt;
+  if (world.muzzleFlash > 0) world.muzzleFlash = Math.max(0, world.muzzleFlash - dt);
   if (w.grenadeCooldown > 0) w.grenadeCooldown -= dt;
   if (w.meleeCooldown > 0) w.meleeCooldown -= dt;
   if (w.meleeSwingT > 0) w.meleeSwingT -= dt;
