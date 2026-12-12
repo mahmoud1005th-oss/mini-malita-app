@@ -266,6 +266,18 @@ export function draw(ctx, world) {
       });
     }
 
+    // A bot has to be tellable from a team-mate at a glance: his name over
+    // his head, in the enemy colour when he is on the other side.
+    ctx.font = 'bold 9px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = 'rgba(0,0,0,0.8)';
+    ctx.fillStyle = bot.team && bot.team === world.playerTeam ? '#8ecbff' : '#ff9d9d';
+    const tag = bot.name || 'Bot';
+    ctx.strokeText(tag, left + SOLDIER.width / 2, top - 13);
+    ctx.fillText(tag, left + SOLDIER.width / 2, top - 13);
+    ctx.textAlign = 'left';
+
     // health pip above the head
     ctx.fillStyle = 'rgba(0,0,0,0.5)';
     ctx.fillRect(left + 2, top - 8, SOLDIER.width - 4, 4);

@@ -5,6 +5,7 @@
 import * as fx from './fx.js?v=33';
 import * as audio from './audio.js?v=33';
 import { WEAPONS } from './weapons.js?v=33';
+import { drawGun } from './sprites.js?v=33';
 import { RULES } from './config.js?v=33';
 
 const RESPAWN = 12; // seconds on the simulation clock
@@ -136,6 +137,26 @@ export function draw(ctx, world) {
     ctx.translate(c.x, y);
     ctx.fillStyle = 'rgba(0, 0, 0, 0.25)';
     ctx.fillRect(-13, 10, 26, 5);
+    // A weapon on the floor shows the weapon itself, at the same silhouette
+    // it has in the hand, with its name over it: he could not tell what he was
+    // walking towards, because every crate was the same coloured box.
+    if (c.kind === 'weapon' && w) {
+      ctx.save();
+      ctx.scale(1.15, 1.15);
+      ctx.translate(-9, -2);
+      drawGun(ctx, 0, 0, 0, w, 0);
+      ctx.restore();
+      ctx.font = 'bold 9px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = 'rgba(0,0,0,0.8)';
+      ctx.strokeText(w.name, 0, -12);
+      ctx.fillStyle = '#eef3fa';
+      ctx.fillText(w.name, 0, -12);
+      ctx.textAlign = 'left';
+      ctx.restore();
+      continue;
+    }
     ctx.fillStyle = '#2d3748';
     ctx.fillRect(-13, -9, 26, 18);
     ctx.strokeStyle = tint;

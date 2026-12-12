@@ -184,42 +184,205 @@ export function muzzleOfEntity(e) {
 
 // The gun itself, drawn as its own element so it can aim anywhere and is never
 // baked into the art. His doodle style: heavy dark outline, flat fills.
+// What a weapon looks like in the hand. Every gun used to be the same
+// pistol rectangle, which is why he could not tell a rifle from a shotgun on
+// screen: the only difference was a "long" flag that no weapon id ever
+// matched. These are silhouettes first - length, thickness, magazine, stock,
+// scope, drum, blade - because the shape has to read from across the map
+// before any detail matters. Local space: origin at the hand, +x to the
+// muzzle, +y down.
+const GUN_SHAPES = {
+  // pistols
+  minieagle: { l: 11, t: 3.4, grip: 1 },
+  goldeneagle: { l: 11.5, t: 3.6, grip: 1 },
+  tec9: { l: 13, t: 3.8, grip: 1, mag: 4 },
+  deagle: { l: 12.5, t: 4.0, grip: 1 },
+  magnum: { l: 12, t: 3.8, grip: 1, cylinder: 1 },
+  // submachine guns
+  uzi: { l: 14, t: 4.4, grip: 1, mag: 5, stock: 2 },
+  mp5: { l: 15.5, t: 4.4, grip: 1, mag: 5, stock: 3 },
+  // rifles
+  ak47: { l: 21, t: 4.2, grip: 1, mag: 6, stock: 5, wood: 1 },
+  m4: { l: 20, t: 4.0, grip: 1, mag: 5.5, stock: 4, rail: 1 },
+  tavor: { l: 19, t: 4.2, grip: 1, mag: 5, stock: 3 },
+  xm8: { l: 19.5, t: 4.6, grip: 1, mag: 5, stock: 3 },
+  // light machine gun
+  saw: { l: 21, t: 5.6, grip: 1, mag: 7, stock: 4, bipod: 1 },
+  // shotguns
+  spas12: { l: 20, t: 5.0, grip: 1, pump: 1, stock: 4 },
+  aa20: { l: 19, t: 5.2, grip: 1, pump: 1, stock: 3, drum: 4 },
+  // sniper rifles
+  sniper: { l: 25, t: 3.2, grip: 1, stock: 5, scope: 5, barrel: 1 },
+  m14: { l: 22, t: 3.8, grip: 1, mag: 5, stock: 4, scope: 3 },
+  m99: { l: 27, t: 4.6, grip: 1, stock: 5, scope: 6, barrel: 1, brake: 1 },
+  // heavy
+  minigun: { l: 18, t: 7.4, drum: 6, barrels: 1 },
+  flame: { l: 16, t: 4.4, grip: 1, tank: 1, nozzle: 1 },
+  laser: { l: 17, t: 3.6, grip: 1, emitter: 1, stock: 3 },
+  emp: { l: 13, t: 5.2, grip: 1, box: 1, antenna: 1 },
+  // launchers
+  mortar: { l: 15, t: 7.2, grip: 1, tube: 1, drum: 5 },
+  smaw: { l: 20, t: 7.6, grip: 1, tube: 1, cone: 1 },
+  crossbow: { l: 15, t: 3.0, grip: 1, limbs: 1 },
+  // melee
+  machete: { l: 13, t: 1.8, blade: 1 },
+  chainsaw: { l: 14, t: 6.0, teeth: 1, grip: 1 },
+  shieldburst: { l: 8, t: 6.0, box: 1 },
+};
+const GUN_FALLBACK = { l: 14, t: 4.0, grip: 1 };
+
+function gunShape(id) {
+  return GUN_SHAPES[id] || GUN_FALLBACK;
+}
+
 export function drawGun(ctx, x, y, angle, weapon, recoil) {
-  const id = (weapon && weapon.id) || 'pistol';
-  const long = id === 'rifle' || id === 'sniper';
+  const id = (weapon && weapon.id) || 'minieagle';
+  const g = gunShape(id);
   const body = (weapon && weapon.tint) || '#c9ccd1';
+  const L = g.l;
   ctx.save();
   ctx.translate(x, y);
   ctx.rotate(angle);
   ctx.translate(-recoil * 3, 0);
-  ctx.lineWidth = 1.6;
+  ctx.lineWidth = 1.2;
   ctx.strokeStyle = '#11151c';
-  ctx.fillStyle = body;
-  // barrel
-  ctx.beginPath();
-  ctx.rect(0, -2.1, long ? 15 : 10, 4.2);
-  ctx.fill();
-  ctx.stroke();
-  // body / slide
-  ctx.fillStyle = '#2b3038';
-  ctx.beginPath();
-  ctx.rect(-3.4, -3.4, 7.5, 7.6);
-  ctx.fill();
-  ctx.stroke();
-  // grip
-  ctx.beginPath();
-  ctx.rect(-3.6, 2.4, 4.4, 6.4);
-  ctx.fill();
-  ctx.stroke();
+  ctx.lineJoin = 'round';
+  const box = (bx, by, bw, bh, fill) => {
+    ctx.fillStyle = fill || body;
+    ctx.beginPath();
+    ctx.rect(bx, by, bw, bh);
+    ctx.fill();
+    ctx.stroke();
+  };
+
+  // blade weapons first: no barrel, no magazine
+  if (g.blade) {
+    ctx.fillStyle = '#dfe6ee';
+    ctx.beginPath();
+    ctx.moveTo(0, -2.2);
+    ctx.lineTo(L, -0.6);
+    ctx.lineTo(L + 1.5, 0);
+    ctx.lineTo(L, 0.8);
+    ctx.lineTo(0, 2.0);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    box(-4, -1.6, 4.4, 3.2, '#4b5563');
+  } else if (g.teeth) {
+    box(0, -g.t / 2, L, g.t, '#b9c2cc');
+    ctx.fillStyle = '#7b8794';
+    for (let i = 0; i < 5; i++) ctx.fillRect(2 + i * 2.4, -g.t / 2 - 1.6, 1.4, 1.6);
+    box(-4.5, -2.4, 5, 4.8, '#3d4653');
+  } else if (g.tube) {
+    // launcher: one fat tube, nothing else
+    box(0, -g.t / 2, L, g.t, '#8d99a6');
+    box(L - 3, -g.t / 2 - 0.8, 3, g.t + 1.6, '#5c6773');
+    if (g.cone) {
+      ctx.fillStyle = '#6b7684';
+      ctx.beginPath();
+      ctx.moveTo(-2, -g.t / 2);
+      ctx.lineTo(-6, -g.t / 2 - 2.4);
+      ctx.lineTo(-6, g.t / 2 + 2.4);
+      ctx.lineTo(-2, g.t / 2);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    }
+    if (g.drum) box(-1, g.t / 2 - 0.5, g.drum, g.drum, '#4b5563');
+    if (g.grip) box(-1.5, g.t / 2 - 0.6, 3.4, 5.4, '#2b3038');
+  } else if (g.barrels) {
+    // minigun: thick cluster of barrels over a drum
+    box(0, -g.t / 2, L, g.t, '#9aa5b1');
+    ctx.strokeStyle = '#39424e';
+    for (let i = -1; i <= 1; i++) {
+      ctx.beginPath();
+      ctx.moveTo(1, i * 2.1);
+      ctx.lineTo(L - 1, i * 2.1);
+      ctx.stroke();
+    }
+    ctx.strokeStyle = '#11151c';
+    if (g.drum) box(-g.drum + 1, -g.drum / 2, g.drum, g.drum, '#5c6773');
+  } else {
+    // every gun with a barrel: receiver, barrel, then the parts that name it
+    box(0, -g.t / 2, L, g.t);
+    // barrel step at the muzzle so the length reads
+    box(L - 2.5, -g.t / 4, 2.5, g.t / 2, '#39424e');
+    if (g.stock) box(-g.stock, -g.t / 2 + 0.6, g.stock, g.t * 0.8, g.wood ? '#8a5a33' : '#39424e');
+    if (g.mag) {
+      box(2, g.t / 2 - 0.4, g.mag * 0.55, g.mag, '#2b3038');
+    }
+    if (g.pump) box(L * 0.42, g.t / 2 - 0.4, L * 0.36, g.t * 0.55, '#7a5230');
+    if (g.drum) {
+      ctx.fillStyle = '#2b3038';
+      ctx.beginPath();
+      ctx.arc(L * 0.35, g.t / 2 + g.drum * 0.4, g.drum * 0.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+    if (g.cylinder) {
+      ctx.fillStyle = '#39424e';
+      ctx.beginPath();
+      ctx.arc(L * 0.3, 0, g.t * 0.75, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+    if (g.scope) {
+      box(L * 0.28, -g.t / 2 - 2.6, g.scope, 2.6, '#20262e');
+    }
+    if (g.rail) box(L * 0.2, -g.t / 2 - 1.2, L * 0.45, 1.2, '#39424e');
+    if (g.tank) {
+      ctx.fillStyle = '#b0413e';
+      ctx.beginPath();
+      ctx.arc(-3.4, 0, 3.4, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+    if (g.emitter) {
+      ctx.fillStyle = '#37d3c4';
+      ctx.beginPath();
+      ctx.arc(L - 1, 0, 1.9, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    if (g.antenna) {
+      ctx.strokeStyle = '#9aa5b1';
+      ctx.beginPath();
+      ctx.moveTo(1, -g.t / 2);
+      ctx.lineTo(-1, -g.t / 2 - 5);
+      ctx.stroke();
+      ctx.strokeStyle = '#11151c';
+    }
+    if (g.bipod) {
+      ctx.strokeStyle = '#39424e';
+      ctx.beginPath();
+      ctx.moveTo(L * 0.75, g.t / 2);
+      ctx.lineTo(L * 0.68, g.t / 2 + 4);
+      ctx.moveTo(L * 0.75, g.t / 2);
+      ctx.lineTo(L * 0.84, g.t / 2 + 4);
+      ctx.stroke();
+      ctx.strokeStyle = '#11151c';
+    }
+    if (g.brake) box(L - 3.4, -g.t / 2 - 1, 3.4, g.t + 2, '#20262e');
+    if (g.nozzle) box(L - 2, -g.t / 2 - 0.8, 2.4, g.t + 1.6, '#39424e');
+    if (g.limbs) {
+      ctx.strokeStyle = '#39424e';
+      ctx.beginPath();
+      ctx.moveTo(L * 0.55, -6);
+      ctx.quadraticCurveTo(L * 0.85, 0, L * 0.55, 6);
+      ctx.stroke();
+      ctx.strokeStyle = '#11151c';
+    }
+    if (g.grip) box(-1.6, g.t / 2 - 0.6, 3.4, 5.2, '#2b3038');
+  }
+
   // muzzle flash on the shot
   if (recoil > 0.55) {
     const r = 3.2 + recoil * 3.4;
     ctx.fillStyle = 'rgba(255, 236, 150, 0.95)';
     ctx.beginPath();
-    ctx.moveTo(long ? 15 : 10, 0);
-    ctx.lineTo(long ? 21 : 16, -r);
-    ctx.lineTo(long ? 18 : 13, 0);
-    ctx.lineTo(long ? 21 : 16, r);
+    ctx.moveTo(L, 0);
+    ctx.lineTo(L + 6, -r);
+    ctx.lineTo(L + 3, 0);
+    ctx.lineTo(L + 6, r);
     ctx.closePath();
     ctx.fill();
   }

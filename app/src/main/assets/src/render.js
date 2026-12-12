@@ -406,6 +406,19 @@ export function createRenderer(canvas) {
       });
     }
 
+    // his own name over his head, so his soldier is never mistaken for a bot
+    const selfTag = (world.playerName || (world.player && world.player.name) || '').toString();
+    if (selfTag) {
+      ctx.font = 'bold 9px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = 'rgba(0,0,0,0.8)';
+      ctx.fillStyle = '#ffffff';
+      ctx.strokeText(selfTag, px, py - 10);
+      ctx.fillText(selfTag, px, py - 10);
+      ctx.textAlign = 'left';
+    }
+
     ctx.restore();
   }
 
