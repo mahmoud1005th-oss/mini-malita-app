@@ -407,7 +407,7 @@ export function createRenderer(canvas) {
     }
 
     // his own name over his head, so his soldier is never mistaken for a bot
-    const selfTag = (world.playerName || (world.player && world.player.name) || '').toString();
+    const selfTag = (world.playerName || (world.player && world.player.name) || window.__playerName || '').toString();
     if (selfTag) {
       ctx.font = 'bold 9px system-ui, sans-serif';
       ctx.textAlign = 'center';
