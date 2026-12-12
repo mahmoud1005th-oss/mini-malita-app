@@ -40,14 +40,14 @@ function spawnsFromMap(world) {
   // instead of sharing three. The pairs are ordered so the teams alternate:
   // index 0 and 3 share a ledge, 1 and 4, 2 and 5 - one of each colour each.
   const points = picks.map((p) => ({
-    x: Math.round(p.x + p.w / 2 - 14),
-    y: Math.round(p.y - 48),
+    x: Math.round(p.x + p.w / 2 - SOLDIER.width / 2),
+    y: Math.round(p.y - SOLDIER.height),
   }));
   for (const p of picks) {
     const off = Math.min(240, Math.max(90, p.w * 0.32));
     points.push({
-      x: Math.round(p.x + p.w / 2 + off - 14),
-      y: Math.round(p.y - 48),
+      x: Math.round(p.x + p.w / 2 + off - SOLDIER.width / 2),
+      y: Math.round(p.y - SOLDIER.height),
     });
   }
   return points;
