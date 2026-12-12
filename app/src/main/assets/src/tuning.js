@@ -108,9 +108,9 @@ export const TUNING = {
       // for a few rounds, then stops, the way a player does. Without this a bot
       // firing once every 1.2 s with real per-bullet damage would take half a
       // minute to kill anyone.
-      { name: 'easy', reactionMs: 900, aimErrorRad: 0.22, sightRange: 480, burstShots: 3, pauseMin: 0.7, pauseMax: 1.3 },
-      { name: 'medium', reactionMs: 550, aimErrorRad: 0.12, sightRange: 650, burstShots: 5, pauseMin: 0.45, pauseMax: 0.9 },
-      { name: 'hard', reactionMs: 320, aimErrorRad: 0.06, sightRange: 820, burstShots: 8, pauseMin: 0.25, pauseMax: 0.6 },
+      { name: 'easy', reactionMs: 900, aimErrorRad: 0.50, sightRange: 480, burstShots: 3, pauseMin: 0.7, pauseMax: 1.3 },
+      { name: 'medium', reactionMs: 550, aimErrorRad: 0.30, sightRange: 650, burstShots: 5, pauseMin: 0.45, pauseMax: 0.9 },
+      { name: 'hard', reactionMs: 320, aimErrorRad: 0.18, sightRange: 820, burstShots: 8, pauseMin: 0.25, pauseMax: 0.6 },
     ],
     respawnSeconds: 2.5,
     fireIntervalMin: 0.9, // seconds between one bot's trigger pulls

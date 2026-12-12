@@ -15,7 +15,7 @@ import { createHud } from './hud.js?v=33';
 import * as fx from './fx.js?v=33';
 import * as audio from './audio.js?v=33';
 import * as Weapons from './weapons.js?v=33';
-import { cycleWeapon } from './weapons.js?v=33';
+import { cycleWeapon, setLoadout, WEAPONS as ALL_WEAPONS } from './weapons.js?v=33';
 import * as Pickups from './pickups.js?v=33';
 import * as Art from './art.js?v=33';
 import * as Sprites from './sprites.js?v=33';
@@ -108,6 +108,38 @@ menu.open();
 // The same thing with a thumb instead of an address bar. The button opens a
 // code field, and joining goes through the one path that already exists, so
 // nothing about the single-player page changes except one small pill.
+// The armory: the two weapons the player takes into the match, chosen before it
+// starts and remembered on the device. No boxes on the floor.
+const LOADOUT_KEY = 'miniMalita.loadout';
+const primarySel = document.getElementById('menu-primary');
+const secondarySel = document.getElementById('menu-secondary');
+const GUN_CHOICES = ALL_WEAPONS.filter((w) => !['machete', 'chainsaw'].includes(w.id));
+
+function fillArmory() {
+  if (!primarySel || !secondarySel) return;
+  for (const sel of [primarySel, secondarySel]) {
+    sel.textContent = '';
+    for (const w of GUN_CHOICES) {
+      const o = document.createElement('option');
+      o.value = w.id;
+      o.textContent = w.name;
+      sel.appendChild(o);
+    }
+  }
+  let saved = null;
+  try { saved = JSON.parse(localStorage.getItem(LOADOUT_KEY) || 'null'); } catch { saved = null; }
+  primarySel.value = (saved && saved[0]) || 'ak47';
+  secondarySel.value = (saved && saved[1]) || 'magnum';
+  const remember = () => {
+    try { localStorage.setItem(LOADOUT_KEY, JSON.stringify([primarySel.value, secondarySel.value])); } catch { /* private mode */ }
+    setLoadout(world, primarySel.value, secondarySel.value);
+  };
+  primarySel.addEventListener('change', remember);
+  secondarySel.addEventListener('change', remember);
+  remember();
+}
+fillArmory();
+
 const joinBtn = document.getElementById('join-btn');
 const joinPanel = document.getElementById('join-panel');
 const joinCode = document.getElementById('join-code');
@@ -567,11 +599,42 @@ function step(dt) {
       world.killedBy = null;
       world.killedWith = null;
       fx.smoke(world, player.x + player.w / 2, player.y + player.h / 2, 10, 'rgba(200,80,80,');
+      showDeath(world.killedBy, world.killedWith);
     } else {
       world.respawnTimer -= dt;
-      if (world.respawnTimer <= 0) respawn();
+      updateDeath(world);
+      if (world.respawnTimer <= 0) { respawn(); hideDeath(); }
     }
   }
+}
+
+// The death screen: who killed you, and the countdown back in, the way the real
+// game does it. Created once, shown while the respawn timer runs.
+let deathBox = null;
+
+function showDeath(killer, weaponName) {
+  if (!deathBox) {
+    deathBox = document.createElement('div');
+    deathBox.id = 'death-screen';
+    deathBox.innerHTML =
+      '<div class="ds-title">مت</div>' +
+      '<div class="ds-by"></div>' +
+      '<div class="ds-count"></div>';
+    document.body.appendChild(deathBox);
+  }
+  const by = deathBox.querySelector('.ds-by');
+  if (by) by.textContent = killer ? (killer + ' قتلك ب ' + weaponName) : 'مت';
+  deathBox.classList.add('show');
+}
+
+function hideDeath() {
+  if (deathBox) deathBox.classList.remove('show');
+}
+
+function updateDeath(world) {
+  if (!deathBox || !deathBox.classList.contains('show')) return;
+  const c = deathBox.querySelector('.ds-count');
+  if (c) c.textContent = String(Math.max(1, Math.ceil(world.respawnTimer || 0)));
 }
 
 // The end of a match. The real game finishes on the clock and shows where

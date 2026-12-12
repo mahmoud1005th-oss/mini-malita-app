@@ -110,12 +110,32 @@ export function init(world) {
   world.score = world.score || { kills: 0, deaths: 0 };
 }
 
+export function weaponById(id) {
+  return WEAPONS.find((w) => w.id === id) || null;
+}
+
+// A loadout is two weapons the player chose before the match, the way the real
+// game's armory works: a primary and a secondary, in hand from the first second.
+export function setLoadout(world, primaryId, secondaryId) {
+  const a = weaponById(primaryId) || WEAPONS[0];
+  const b = weaponById(secondaryId) || a;
+  world.weapons.slots = [a.id, b.id];
+  world.weapons.index = 0;
+}
+
 export function currentWeapon(world) {
+  const slots = world.weapons.slots;
+  if (slots && slots.length) {
+    const w = weaponById(slots[world.weapons.index % slots.length]);
+    if (w) return w;
+  }
   return WEAPONS[world.weapons.index % WEAPONS.length];
 }
 
 export function cycleWeapon(world) {
-  world.weapons.index = (world.weapons.index + 1) % WEAPONS.length;
+  const slots = world.weapons.slots;
+  const n = slots && slots.length ? slots.length : WEAPONS.length;
+  world.weapons.index = (world.weapons.index + 1) % n;
   world.weapons.cooldown = 0.15;
   audio.pickup();
   fx.feed(world, `Weapon: ${currentWeapon(world).name}`, 'info');

@@ -767,3 +767,15 @@ body {
 #match-result .mr-title{font-size:26px;font-weight:700;margin-bottom:6px}
 #match-result .mr-line b{color:#ffd166;font-size:20px}
 #match-result button{margin-top:14px;background:#27ae60;color:#fff;border:0;border-radius:10px;padding:12px 26px;font:16px system-ui,sans-serif}
+
+/* خانة التسلح قبل المباراة. */
+.loadout{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-bottom:8px}
+.loadout label{display:flex;flex-direction:column;font:12px system-ui,sans-serif;color:#9fb0c3;gap:4px}
+.loadout select{background:#16202b;color:#e7eef7;border:1px solid #2a3644;border-radius:8px;padding:8px 10px;font:14px system-ui,sans-serif;min-width:150px}
+
+/* شاشة الموت: مين قتلك والعداد التنازلي. */
+#death-screen{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:rgba(30,8,8,.55);opacity:0;pointer-events:none;transition:opacity .18s linear;z-index:45;direction:rtl;color:#f2dede;font:16px system-ui,sans-serif}
+#death-screen.show{opacity:1}
+#death-screen .ds-title{font-size:34px;font-weight:800;letter-spacing:2px;color:#ff6b6b}
+#death-screen .ds-by{font-size:15px;opacity:.9}
+#death-screen .ds-count{font-size:44px;font-weight:700;color:#ffd166;margin-top:6px}
