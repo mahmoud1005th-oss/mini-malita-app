@@ -8,7 +8,15 @@
 // Sections: soldier, world, physics, rules, damage, bots, render, net.
 
 export const TUNING = {
-  soldier: { width: 28, height: 48 },
+  // The real game assembles a character from bodyType (102 x 112) plus legType
+  // (42 x 60), so a soldier stands about 165 px tall on a 128 px map tile -
+  // 1.29 tiles. Our map is built on 64 px tiles (55 x 35 of them, the real
+  // Catacombs' tile count at half the pixel size), so the matching height here
+  // is 1.29 x 64 = 83 px, not the 48 this build used to draw. Width keeps the
+  // old 28:48 proportion. Every other length in this file is written against
+  // the old 48 px reference and config.js scales it, so the feel per soldier
+  // height is unchanged: the world is simply smaller around him.
+  soldier: { width: 48, height: 83 },
   world: {
     width: 2400, height: 1200,
     // His map data is authored for a 2400 x 1200 world. The real game's maps are
@@ -154,7 +162,7 @@ export const TUNING = {
   },
 
   render: {
-    soldierShareOfFrame: 0.06, // measured: his clips show 3.6% to 3.9%
+    soldierShareOfFrame: 0.095, // reference frames: 45-55 px in a 576 px frame
     aimLines: 3,
     aimLineLength: 30,
     aimLineGap: 9,
