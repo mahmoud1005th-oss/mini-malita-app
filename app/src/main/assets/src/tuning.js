@@ -123,12 +123,18 @@ export const TUNING = {
     carry: {
       easy: ['minieagle', 'uzi', 'mp5', 'ak47', 'tec9', 'goldeneagle', 'xm8', 'deagle', 'laser', 'emp'],
       medium: ['minieagle', 'uzi', 'mp5', 'ak47', 'tec9', 'goldeneagle', 'xm8', 'deagle', 'laser', 'emp',
-               'm4', 'tavor', 'saw', 'flame', 'minigun', 'magnum'],
+               'm4', 'tavor', 'saw', 'flame', 'magnum'],
+      // The Minigun is also absent. Measured on the running build: 30 damage
+      // every 0.08 s is 375 damage a second, so four bullets kill a full-health
+      // player in 0.24 s, and it reaches 1800 px. The real Minigun spins up
+      // before it fires and we have no spin-up yet, so a bot with one is an
+      // instant death the player cannot read or dodge. It comes back to bots
+      // the day spin-up lands. The player may still pick it.
       // The SPAS-12 is deliberately absent from every tier. Three pellets of
       // 25 is 75 damage in one pull, so two pulls kill, and the wiki describes
       // the real one as a close-range one-hit KO. A player may carry it; a bot
       // may not, so no bot can kill in two pulls.
-      hard: ['ak47', 'm4', 'tavor', 'xm8', 'mp5', 'tec9', 'saw', 'minigun', 'magnum', 'm14'],
+      hard: ['ak47', 'm4', 'tavor', 'xm8', 'mp5', 'tec9', 'saw', 'magnum', 'm14'],
     },
     respawnSeconds: 2.5,
     fireIntervalMin: 0.9, // seconds between one bot's trigger pulls
