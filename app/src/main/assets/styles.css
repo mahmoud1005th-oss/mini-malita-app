@@ -779,3 +779,12 @@ body {
 #death-screen .ds-title{font-size:34px;font-weight:800;letter-spacing:2px;color:#ff6b6b}
 #death-screen .ds-by{font-size:15px;opacity:.9}
 #death-screen .ds-count{font-size:44px;font-weight:700;color:#ffd166;margin-top:6px}
+
+/* لوحة النتايج. */
+#score-btn{position:fixed;top:8px;left:50%;transform:translateX(-50%);margin-top:34px;background:rgba(22,32,43,.8);color:#cfe0f0;border:1px solid #2a3644;border-radius:8px;padding:4px 10px;font:12px system-ui,sans-serif;z-index:30}
+#scoreboard{position:fixed;inset:0;margin:auto;width:min(92vw,420px);height:fit-content;max-height:80vh;overflow:auto;background:rgba(12,18,26,.96);border:1px solid #2a3644;border-radius:14px;padding:16px;z-index:70;direction:rtl;color:#e7eef7;font:14px system-ui,sans-serif}
+#scoreboard .sb-title{font-size:18px;font-weight:700;margin-bottom:10px;text-align:center}
+#scoreboard .sb-head,#scoreboard .sb-row{display:grid;grid-template-columns:1fr 60px 60px;gap:6px;padding:6px 0;border-bottom:1px solid #22303d}
+#scoreboard .sb-head{color:#8fa3b8;font-size:12px}
+#scoreboard .sb-row span:nth-child(2),#scoreboard .sb-row span:nth-child(3),#scoreboard .sb-head span:nth-child(2),#scoreboard .sb-head span:nth-child(3){text-align:center}
+#scoreboard #sb-close{margin-top:12px;width:100%;background:#22303d;color:#cfe0f0;border:0;border-radius:8px;padding:10px;font:14px system-ui,sans-serif}

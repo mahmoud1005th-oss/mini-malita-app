@@ -376,7 +376,11 @@ export function createRenderer(canvas) {
       const ART_FEET = 25;
       const ART_TOP = -34;
       const artScale = SOLDIER.height / (ART_FEET - ART_TOP);
-      const artY = py + SOLDIER.height - ART_FEET * artScale;
+      // A small walk bob and a lean into the direction of travel: cheap, but it
+      // is the difference between a sliding sprite and a soldier moving.
+      const moving = player.onGround && Math.abs(player.vx) > 20;
+      const bob = moving ? Math.sin(world.time * 14) * 1.6 : 0;
+      const artY = py + SOLDIER.height - ART_FEET * artScale + bob;
       Art.drawSoldier(ctx, {
       x: px,
       y: artY,
@@ -389,6 +393,7 @@ export function createRenderer(canvas) {
       weapon: Weapons.currentWeapon(world).name,
       cfg: world.character && world.character.cfg,
       isBot: false,
+      flash: player.hitFlash > 0,
       });
     }
 

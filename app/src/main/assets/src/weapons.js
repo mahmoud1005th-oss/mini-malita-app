@@ -15,6 +15,7 @@ import { lineBlocked, segmentHitsRect } from './collision.js?v=33';
 import * as fx from './fx.js?v=33';
 import * as Sprites from './sprites.js?v=33';
 import * as audio from './audio.js?v=33';
+import * as Pickups from './pickups.js?v=33';
 
 export const WEAPONS = [
   // ---------------------------------------------------------------------------
@@ -455,6 +456,8 @@ export function update(world, dt) {
             bot.respawnTimer = 2.5; // seconds on the simulation clock
             w.kills++;
             world.score.kills++;
+            bot.deaths = (bot.deaths || 0) + 1;
+            if (bot.weapon) Pickups.dropWeapon(world, bot.x, bot.y, bot.weapon.id);
             fx.feed(world, 'You killed ' + (bot.name || 'a bot') + ' with ' + b.weaponName, 'good');
           }
           dead = true;

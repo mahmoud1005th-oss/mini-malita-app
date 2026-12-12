@@ -42,6 +42,15 @@
 
 <div id="banner"></div>
 
+<!-- لوحة النتايج: مين قتل كام ومات كام. -->
+<button id="score-btn" type="button">النتايج</button>
+<div id="scoreboard" hidden>
+  <div class="sb-title">النتايج</div>
+  <div class="sb-head"><span>اللاعب</span><span>قتل</span><span>مات</span></div>
+  <div id="sb-rows"></div>
+  <button id="sb-close" type="button">إغلاق</button>
+</div>
+
 <div id="debug-text" dir="ltr"></div>
 <div id="net-chip" hidden></div>
 
@@ -145,6 +154,12 @@
     </div>
     <div class="menu-actions">
       <div class="loadout">
+        <label>الوضع
+          <select id="menu-mode">
+            <option value="bots">ضد البوتات</option>
+            <option value="practice">تدريب من غير بوتات</option>
+          </select>
+        </label>
         <label>سلاحك الأساسي
           <select id="menu-primary"></select>
         </label>

@@ -15,7 +15,7 @@ import { createHud } from './hud.js?v=33';
 import * as fx from './fx.js?v=33';
 import * as audio from './audio.js?v=33';
 import * as Weapons from './weapons.js?v=33';
-import { cycleWeapon, setLoadout, WEAPONS as ALL_WEAPONS } from './weapons.js?v=33';
+import { cycleWeapon, currentWeapon, setLoadout, WEAPONS as ALL_WEAPONS } from './weapons.js?v=33';
 import * as Pickups from './pickups.js?v=33';
 import * as Art from './art.js?v=33';
 import * as Sprites from './sprites.js?v=33';
@@ -89,6 +89,11 @@ const menu = createMenu({
     const preset = ROSTER[presetIndex] || ROSTER[0];
     world.character = { ...preset, cfg: { ...preset.cfg, ...cfg } };
     applyMap(mapIndex);
+    // Mode: bots or practice. Practice is the same match with nobody shooting
+    // back, which is what a training round is in the real game.
+    const modeEl = document.getElementById('menu-mode');
+    world.practice = !!(modeEl && modeEl.value === 'practice');
+    if (world.practice) Bots.clear(world);
     paused = false;
     hud.setStatus(`${name || preset.name} · ${world.map.name}`);
   },
@@ -567,7 +572,11 @@ function step(dt) {
   snap.melee = meleeQueued;
   meleeQueued = false;
 
-  stepSoldier(player, snap, world.solids, dt);
+  const contact = stepSoldier(player, snap, world.solids, dt);
+  // Dust when he lands hard: the eye reads a landing as weight.
+  if (contact && contact.landed && contact.landedSpeed > 420) {
+    fx.smoke(world, player.x + player.w / 2, player.y + player.h / 2, 4, 'rgba(200,190,170,');
+  }
 
   if (player.guard > 0) player.guard = Math.max(0, player.guard - dt);
 
@@ -581,7 +590,7 @@ function step(dt) {
   // match falls back to local. Single-player never changes.
   if (Network.isOnline()) {
     if (world.bots && world.bots.length) Bots.clear(world);
-  } else if (!world.bots || !world.bots.length) {
+  } else if (!world.practice && (!world.bots || !world.bots.length)) {
     Bots.init(world);
   }
   Bots.update(world, dt);
@@ -600,6 +609,13 @@ function step(dt) {
       world.killedWith = null;
       fx.smoke(world, player.x + player.w / 2, player.y + player.h / 2, 10, 'rgba(200,80,80,');
       showDeath(world.killedBy, world.killedWith);
+      // His rule: the weapon drops where you fell.
+      const held = currentWeapon(world);
+      if (held) Pickups.dropWeapon(world, player.x, player.y, held.id);
+      if (world.killedBy) {
+        const killer = (world.bots || []).find((b) => b.name === world.killedBy);
+        if (killer) killer.kills = (killer.kills || 0) + 1;
+      }
     } else {
       world.respawnTimer -= dt;
       updateDeath(world);
@@ -753,6 +769,7 @@ function frame(nowMs) {
 
   hud.update(player, fps, world, frameTime);
   hud.updateMarks(world, frameTime);
+  hud.updateScoreboard(world, frameTime);
 
   // Once the match is online the room chip says everything the button would,
   // so the button steps out of the way rather than sitting on the screen.

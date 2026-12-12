@@ -145,5 +145,45 @@ export function createHud({
     }
   }
 
-  return { update, setStatus, updateMarks };
+  // The scoreboard: everyone in the match, with kills and deaths. Rebuilt while
+  // it is open, so it is never stale.
+  const scoreBtn = document.getElementById('score-btn');
+  const scorePanel = document.getElementById('scoreboard');
+  const sbRows = document.getElementById('sb-rows');
+  const sbClose = document.getElementById('sb-close');
+  let sbTimer = 0;
+
+  function fillScoreboard(world) {
+    if (!sbRows || !world) return;
+    const rows = [];
+    rows.push({ name: 'You', kills: (world.score && world.score.kills) || 0, deaths: (world.score && world.score.deaths) || 0 });
+    for (const b of world.bots || []) {
+      if (!b.name) continue;
+      rows.push({ name: b.name, kills: b.kills || 0, deaths: b.deaths || 0 });
+    }
+    rows.sort((a, b) => b.kills - a.kills || a.deaths - b.deaths);
+    sbRows.innerHTML = rows
+      .map((r) => `<div class="sb-row"><span>${r.name}</span><span>${r.kills}</span><span>${r.deaths}</span></div>`)
+      .join('');
+  }
+
+  if (scoreBtn && scorePanel) {
+    scoreBtn.addEventListener('click', () => {
+      scorePanel.hidden = !scorePanel.hidden;
+    });
+  }
+  if (sbClose && scorePanel) {
+    sbClose.addEventListener('click', () => { scorePanel.hidden = true; });
+  }
+
+  function updateScoreboard(world, dt) {
+    if (!scorePanel || scorePanel.hidden) return;
+    sbTimer -= dt;
+    if (sbTimer <= 0) {
+      fillScoreboard(world);
+      sbTimer = 0.4;
+    }
+  }
+
+  return { update, setStatus, updateMarks, updateScoreboard };
 }

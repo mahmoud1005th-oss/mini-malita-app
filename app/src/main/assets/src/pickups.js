@@ -43,6 +43,24 @@ export function init(world) {
   ];
 }
 
+// A weapon dropped by someone who died. It lies where they fell, anyone can
+// take it, and it is gone after half a minute if nobody does.
+const DROP_SECONDS = 30;
+
+export function dropWeapon(world, x, y, weaponId) {
+  if (!world.pickups || !weaponId) return;
+  world.pickups.push({
+    x, y,
+    kind: 'weapon',
+    weapon: weaponId,
+    active: true,
+    timer: 0,
+    bob: Math.random() * 3,
+    drop: true,
+    life: DROP_SECONDS,
+  });
+}
+
 function weaponById(id) {
   return WEAPONS.find((w) => w.id === id) || null;
 }
@@ -53,8 +71,13 @@ export function update(world, dt) {
   const px = p.x + p.w / 2;
   const py = p.y + p.h / 2;
 
-  for (const c of world.pickups) {
+  for (let i = world.pickups.length - 1; i >= 0; i--) {
+    const c = world.pickups[i];
     c.bob += dt * 2;
+    if (c.drop) {
+      c.life -= dt;
+      if (c.life <= 0) { world.pickups.splice(i, 1); continue; }
+    }
     if (!c.active) {
       c.timer -= dt;
       if (c.timer <= 0) c.active = true;
@@ -82,6 +105,15 @@ export function update(world, dt) {
       }
       const w = weaponById(c.weapon);
       if (!w) continue;
+      if (c.drop) {
+        // A dropped gun replaces whatever is in the slot you are holding.
+        const slots = world.weapons.slots;
+        if (slots && slots.length) slots[world.weapons.index % slots.length] = w.id;
+        world.pickups.splice(i, 1);
+        audio.pickup();
+        fx.feed(world, `Picked up ${w.name}`, 'good');
+        continue;
+      }
       c.active = false;
       c.timer = RESPAWN;
       world.weapons.index = WEAPONS.indexOf(w);
