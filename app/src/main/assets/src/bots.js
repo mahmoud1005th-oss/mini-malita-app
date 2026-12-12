@@ -68,14 +68,6 @@ function spawnBot(world, i) {
   bot.hp = 100;
   bot.maxHp = 100;
   bot.dead = false;
-  // A bot fires its weapon as a bullet, so it may only carry guns that behave
-  // like guns. Melee, launchers and one-shot snipers were in this pool and a
-  // bot holding one of them killed the player with a single hit from across the
-  // map - his report, Dec 12, that he dies far faster than three hits.
-  const BOT_GUNS = WEAPONS.filter((w) => !w.explosive &&
-    !['machete', 'chainsaw', 'sniper', 'm99', 'shieldburst', 'flamethrower'].includes(w.id));
-  bot.weapon = BOT_GUNS[i % BOT_GUNS.length]; // a pool, so they are not identical
-  bot.sprite = Sprites.FRAMES[(i * 5 + 3) % Sprites.FRAMES.length].id; // stable per bot
   // Difficulty, from the three-tier table in tuning.js. Reaction time, aim
   // error and sight range are the three numbers that decide how deadly a bot
   // is; a match carries one of each tier, then repeats.
@@ -87,6 +79,20 @@ function spawnBot(world, i) {
   bot.aimTimer = 0.4 + Math.random() * 0.6;
   bot.targetTimer = 0; // seconds this bot has had the player in sight
   bot.burstLeft = bot.tier.burstShots || 5;
+
+  // A bot fires its weapon as a bullet, so it may only carry guns that behave
+  // like guns. Melee, launchers and one-shot snipers were in this pool and a
+  // bot holding one of them killed the player with a single hit from across the
+  // map - his report, Dec 12, that he dies far faster than three hits.
+  // Two rules on what a bot may hold: never a one-shot weapon (melee, launcher,
+  // heavy sniper), and only what its tier is allowed to carry, so an easy bot is
+  // not walking around with a shotgun that kills in two pulls.
+  const allowed = (BOTS.carry && BOTS.carry[bot.tier.name]) || null;
+  const BOT_GUNS = WEAPONS.filter((w) => !w.explosive &&
+    !['machete', 'chainsaw', 'sniper', 'm99', 'shieldburst', 'flamethrower'].includes(w.id) &&
+    (!allowed || allowed.includes(w.id)));
+  bot.weapon = BOT_GUNS[i % BOT_GUNS.length]; // a pool, so they are not identical
+  bot.sprite = Sprites.FRAMES[(i * 5 + 3) % Sprites.FRAMES.length].id; // stable per bot
   bot.respawnTimer = 0;
   bot.patrolDir = i % 2 === 0 ? 1 : -1;
   bot.patrolTimer = 1.5 + Math.random();

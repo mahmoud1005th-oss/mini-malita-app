@@ -117,6 +117,19 @@ export const TUNING = {
       { name: 'medium', reactionMs: 550, aimErrorRad: 0.26, sightRange: 650, burstShots: 5, pauseMin: 0.45, pauseMax: 0.9 },
       { name: 'hard', reactionMs: 320, aimErrorRad: 0.16, sightRange: 820, burstShots: 8, pauseMin: 0.25, pauseMax: 0.6 },
     ],
+    // What a bot of each tier may carry. An easy bot must never walk around
+    // with a shotgun or a marksman rifle: at close range a SPAS-12 pull is 75
+    // damage, so two pulls kill, and that is what a "two-shot death" feels like.
+    carry: {
+      easy: ['minieagle', 'uzi', 'mp5', 'ak47', 'tec9', 'goldeneagle', 'xm8', 'deagle', 'laser', 'emp'],
+      medium: ['minieagle', 'uzi', 'mp5', 'ak47', 'tec9', 'goldeneagle', 'xm8', 'deagle', 'laser', 'emp',
+               'm4', 'tavor', 'saw', 'flame', 'minigun', 'magnum'],
+      // The SPAS-12 is deliberately absent from every tier. Three pellets of
+      // 25 is 75 damage in one pull, so two pulls kill, and the wiki describes
+      // the real one as a close-range one-hit KO. A player may carry it; a bot
+      // may not, so no bot can kill in two pulls.
+      hard: ['ak47', 'm4', 'tavor', 'xm8', 'mp5', 'tec9', 'saw', 'minigun', 'magnum', 'm14'],
+    },
     respawnSeconds: 2.5,
     fireIntervalMin: 0.9, // seconds between one bot's trigger pulls
     fireIntervalMax: 1.7,
