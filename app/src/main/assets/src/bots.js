@@ -45,7 +45,10 @@ function spawnsFromMap(world) {
 export function init(world) {
   world.bots = [];
   world.botSpawns = spawnsFromMap(world);
-  for (let i = 0; i < world.botSpawns.length; i++) spawnBot(world, i);
+  // Three a side. The spawn table is the map's, so the count is set here rather
+  // than by how many spawn points the map happens to carry.
+  const BOT_COUNT = 6;
+  for (let i = 0; i < BOT_COUNT; i++) spawnBot(world, i);
 }
 
 function spawnBot(world, i) {

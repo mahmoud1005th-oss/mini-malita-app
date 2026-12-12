@@ -18,6 +18,7 @@ let hillNear = '#8fb2c8';
 let capColor = null;
 let earthColor = null;
 let edgeColor = '#1a1f26';
+let groundY = 0; // lowest solid edge on the map, so tall columns can reach it
 const HILL_FAR = '#1c2a3a';
 const HILL_NEAR = '#22344a';
 const ROCK = '#3d4a5c';
@@ -254,7 +255,8 @@ export function createRenderer(canvas) {
   }
 
   function platformShape(p) {
-    const key = `${p.x | 0},${p.y | 0},${p.w | 0},${p.h | 0}`;
+    const column = p.h > p.w * 3;
+    const key = `${p.x | 0},${p.y | 0},${p.w | 0},${p.h | 0},${column ? groundY | 0 : 0}`;
     const hit = shapeCache.get(key);
     if (hit) return hit;
 
@@ -276,7 +278,23 @@ export function createRenderer(canvas) {
       const rise = end ? 0 : noise01(seed, t) * topAmp;
       const dip = end ? 0 : (noise01(seed + 503, t) - 0.5) * 2 * botAmp;
       tops.push([x, p.y - rise]);
-      bots.push([x, p.y + p.h + depth + dip]);
+      // A column runs all the way down to the lowest surface on the map, so it
+      // is never a post hanging in open sky.
+      const bottom = column ? Math.max(p.y + p.h + depth + dip, groundY) : p.y + p.h + depth + dip;
+      bots.push([x, bottom]);
+    }
+
+    // A tall column is a post, not a floating stick: widen its foot so it reads
+    // as rock standing on something, and stop it a little short of the bottom.
+    if (column) {
+      const foot = Math.min(26, p.w * 0.45);
+      const last = bots.length - 1;
+      bots[0][0] -= foot * 0.5;
+      bots[0][1] -= 6;
+      bots[1][0] -= foot * 0.3;
+      bots[last][0] += foot * 0.5;
+      bots[last][1] -= 6;
+      bots[last - 1][0] += foot * 0.3;
     }
 
     const botsRev = bots.slice().reverse();
@@ -598,6 +616,11 @@ export function createRenderer(canvas) {
       ctx.fill();
     }
 
+    groundY = 0;
+    for (const s of solids) {
+      const b = s.y + s.h;
+      if (b > groundY) groundY = b;
+    }
     for (const p of solids) drawPlatform(p);
 
     // one camera transform for the whole frame: entities draw inside it
