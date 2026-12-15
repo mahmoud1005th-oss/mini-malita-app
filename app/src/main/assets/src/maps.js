@@ -12,6 +12,7 @@
 // the world size travels with the map instead of being one global number.
 
 import { WORLD, WORLD_SCALE } from './config.js?v=33';
+import { EXTRA_MAPS } from './maps_extra.js?v=33';
 
 const MAPS_DB = [
   {
@@ -226,6 +227,10 @@ const MAPS_DB = [
   },
 ];
 
+// Maps delivered as their own files land here, appended in the order they
+// arrive. Nothing in them is adjusted: what the file says is what the map is.
+for (const extra of EXTRA_MAPS) MAPS_DB.push(extra);
+
 // His maps carry no names of their own, so the names below are mine, taken from
 // what each one is built out of. The numbers are his order.
 const NAMES = [
@@ -240,6 +245,32 @@ const NAMES = [
 
 const SX = WORLD_SCALE.x;
 const SY = WORLD_SCALE.y;
+
+// Load-time band depth, off by default. ?bands=2 makes every solid at least two
+// 64 px tiles deep, growing downward from its own top surface, so no surface
+// moves and nothing in his 006_maps / 038 geometry is edited. One constant to
+// turn it on and off; with no parameter the map is exactly as it was.
+const BAND_TILES = (() => {
+  try {
+    const raw = new URLSearchParams(location.search).get('bands');
+    const n = raw == null ? 0 : Number(raw);
+    return Number.isFinite(n) && n > 0 ? n : 0;
+  } catch (err) {
+    return 0;
+  }
+})();
+const MIN_BAND = Math.round(BAND_TILES * 64);
+
+// The procedural filler is off. His maps are his maps: if his file has nine
+// platforms, the map has nine platforms. ?filler=1 turns the old five-floor
+// template back on for experiments, and nothing else does.
+const FILLER = (() => {
+  try {
+    return new URLSearchParams(location.search).get('filler') === '1';
+  } catch (err) {
+    return false;
+  }
+})();
 
 // His layouts, stretched to the real game's map size. Every rectangle, spawn and
 // pickup goes through the same two numbers, so nothing drifts out of place.
@@ -323,10 +354,20 @@ function denseFrame(index, size, spawn) {
   return out;
 }
 
+// Deepen slabs to the band override, leaving columns (walls and pillars, which
+// are tall rather than wide) and the map border exactly as they are.
+function thicken(solids) {
+  if (!MIN_BAND) return solids;
+  for (const s of solids) {
+    if (s.h < MIN_BAND && s.h < s.w * 3) s.h = MIN_BAND;
+  }
+  return solids;
+}
+
 export function buildMaps() {
   return MAPS_DB.map((m, i) => ({
     index: i,
-    name: NAMES[i] || `خريطة ${i + 1}`,
+    name: m.name || NAMES[i] || `خريطة ${i + 1}`,
     // The one shared world object: the camera, the collision code and the
     // renderer all read it, so a map swap has to move the same object they hold.
     world: WORLD,
@@ -334,9 +375,9 @@ export function buildMaps() {
       width: sx((m.world || { width: 2400 }).width),
       height: sy((m.world || { height: 1200 }).height),
     },
-    solids: m.platforms
+    solids: thicken(m.platforms
       .map((p) => ({ x: sx(p.x), y: sy(p.y), w: sx(p.w), h: sy(p.h) }))
-      .concat(denseFrame(i, { width: sx((m.world || { width: 2400 }).width), height: sy((m.world || { width: 2400, height: 1200 }).height) }, { x: sx(m.spawn.x), y: sy(m.spawn.y) })),
+      .concat(FILLER ? denseFrame(i, { width: sx((m.world || { width: 2400 }).width), height: sy((m.world || { width: 2400, height: 1200 }).height) }, { x: sx(m.spawn.x), y: sy(m.spawn.y) }) : [])),
     spawn: { x: sx(m.spawn.x), y: sy(m.spawn.y) },
     bgTop: m.bgTop,
     bgBottom: m.bgBottom,
