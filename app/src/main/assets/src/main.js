@@ -4,24 +4,24 @@
 // that interpolates between the last two steps. On a 120 Hz phone the physics
 // still advances 60 times a second, so the game does not run at double speed.
 
-import { CAMERA, PHYS, RENDER, SOLDIER, RULES } from './config.js?v=39';
-import { createFixedLoop } from './loop.js?v=39';
-import { loadMap } from './maps.js?v=39';
-import { createSoldier, stepSoldier } from './physics.js?v=39';
-import { createCamera, updateCamera } from './camera.js?v=39';
-import { createRenderer, setViewScale } from './render.js?v=39';
-import { createInput } from './input.js?v=39';
-import { createHud } from './hud.js?v=39';
-import * as fx from './fx.js?v=39';
-import * as audio from './audio.js?v=39';
-import * as Weapons from './weapons.js?v=39';
-import { cycleWeapon, currentWeapon, setLoadout, WEAPONS as ALL_WEAPONS } from './weapons.js?v=39';
-import * as Pickups from './pickups.js?v=39';
-import * as Art from './art.js?v=39';
-import * as Sprites from './sprites.js?v=39';
-import * as Bots from './bots.js?v=39';
-import * as Network from './network.js?v=39';
-import { createMenu } from './menu.js?v=39';
+import { CAMERA, PHYS, RENDER, SOLDIER, RULES } from './config.js?v=42';
+import { createFixedLoop } from './loop.js?v=42';
+import { loadMap } from './maps.js?v=42';
+import { createSoldier, stepSoldier } from './physics.js?v=42';
+import { createCamera, updateCamera } from './camera.js?v=42';
+import { createRenderer, setViewScale } from './render.js?v=42';
+import { createInput } from './input.js?v=42';
+import { createHud } from './hud.js?v=42';
+import * as fx from './fx.js?v=42';
+import * as audio from './audio.js?v=42';
+import * as Weapons from './weapons.js?v=42';
+import { cycleWeapon, currentWeapon, setLoadout, WEAPONS as ALL_WEAPONS } from './weapons.js?v=42';
+import * as Pickups from './pickups.js?v=42';
+import * as Art from './art.js?v=42';
+import * as Sprites from './sprites.js?v=42';
+import * as Bots from './bots.js?v=42';
+import * as Network from './network.js?v=42';
+import { createMenu } from './menu.js?v=42';
 
 const canvas = document.getElementById('gameCanvas');
 const map = loadMap();
@@ -882,10 +882,15 @@ function frame(nowMs) {
   // The camera eases behind the soldier rather than being welded to him, and
   // leads slightly in the direction of travel, the way the real game's does.
   const lead = CAMERA.leadSeconds || 0;
-  const camTargetX = focus.px + (player.vx || 0) * lead;
-  const camTargetY = focus.py + (player.vy || 0) * lead;
-  updateCamera(cam, camTargetX, camTargetY, renderer.viewW / renderer.zoom,
-    renderer.viewH / renderer.zoom, frameTime, CAMERA.followTauSeconds || 0);
+  const camTargetX = focus.px + (player.w || SOLDIER.width) / 2 + (player.vx || 0) * lead;
+  const feetY = focus.py + (player.h || SOLDIER.height) + (player.vy || 0) * lead;
+  updateCamera(cam, camTargetX, feetY, renderer.viewW / renderer.zoom,
+    renderer.viewH / renderer.zoom, frameTime, CAMERA.followTauSeconds || 0, {
+      anchorY: CAMERA.anchorY,
+      floorY: CAMERA.floorY,
+      ceilY: CAMERA.ceilY,
+      sideMargin: CAMERA.sideMargin,
+    });
 
   renderer.draw({ player, solids: world.solids, cam, world }, alpha, frameTime);
 

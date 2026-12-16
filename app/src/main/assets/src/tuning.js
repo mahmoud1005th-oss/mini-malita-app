@@ -154,6 +154,14 @@ export const TUNING = {
     // to him; that lag is a large part of why its motion reads slower.
     followTauSeconds: 0.12,
     leadSeconds: 0.06,
+    // He is held high in the view and the world moves under him, so the pad,
+    // grenade, melee and fire buttons in the bottom band never cover him.
+    // floorY is the hard line his feet may not cross: at a map edge the view
+    // shows empty space instead of pushing him down into the controls.
+    anchorY: 0.44,
+    floorY: 0.53,
+    ceilY: 0.14,
+    sideMargin: 0.14,
     // The zoom control: how far the view is pulled back, as a multiplier on
     // the normal framing. 1 is the normal view; smaller numbers show more of
     // the map and make everything on it smaller, which is exactly what the
