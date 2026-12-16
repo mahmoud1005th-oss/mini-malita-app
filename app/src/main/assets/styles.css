@@ -1361,6 +1361,7 @@ body {
 #sl-zoom    { left: 1.599%;  top: 1.432%;  width: 9.738%;  }
 #sl-vitals  { left: 11.483%; top: 1.302%;  width: 25.727%; z-index: 3; }
 #sl-fuel    { left: 13.227%; top: 9.766%;  width: 3.052%;  z-index: 4; }
+#sl-gear    { left: 13.445%; top: 4.036%;  width: 2.544%;  z-index: 4; }
 #sl-weapon  { left: 52.907%; top: 1.302%;  width: 23.547%; z-index: 3; }
 #sl-rounds  { left: 86.919%; top: 1.953%;  width: 11.337%; }
 #wpn-icon   { left: 61.919%; top: 5.208%;  width: 5.523%; z-index: 4; }
@@ -1380,8 +1381,8 @@ body {
 #hud #hp-track   { left: 22.88%; top: 25.0%;  width: 67.8%; height: 16.13%; }
 #hud #fuel-track { left: 22.03%; top: 58.87%; width: 67.8%; height: 16.13%; }
 #hud #hp-fill, #hud #fuel-fill { display: block; height: 100%; width: 100%; border-radius: 0.25vh; }
-#hud #vitals-fill #hp-fill   { background: #d6227d; }
-#hud #vitals-fill #fuel-fill { background: #237ad9; }
+#hud #vitals-fill #hp-fill   { background: linear-gradient(to bottom, #9d2e61 0%, #d6227d 20%, #d6227d 78%, #913661 100%); }
+#hud #vitals-fill #fuel-fill { background: linear-gradient(to bottom, #3760a0 0%, #267bd5 22%, #267bd5 76%, #295087 100%); }
 
 /* live values */
 #hud #timer-label {
