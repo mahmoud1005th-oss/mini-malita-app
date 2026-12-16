@@ -1360,6 +1360,7 @@ body {
 #hud img.sl { position: absolute; height: auto; pointer-events: none; z-index: 1; display: block; }
 #sl-zoom    { left: 1.599%;  top: 1.432%;  width: 9.738%;  }
 #sl-vitals  { left: 11.483%; top: 1.302%;  width: 25.727%; z-index: 3; }
+#sl-fuel    { left: 13.227%; top: 9.766%;  width: 3.052%;  z-index: 4; }
 #sl-weapon  { left: 52.907%; top: 1.302%;  width: 23.547%; z-index: 3; }
 #sl-rounds  { left: 86.919%; top: 1.953%;  width: 11.337%; }
 #wpn-icon   { left: 61.919%; top: 5.208%;  width: 5.523%; z-index: 4; }
@@ -1428,3 +1429,11 @@ body {
 #hud .joy-zone.move { position: absolute; left: 2.616%; top: 57.682%; width: 20.349%; aspect-ratio: 1; border-radius: 50%; z-index: 5; }
 #hud .joy-zone.fire { position: absolute; left: 77.180%; top: 59.245%; width: 21.512%; aspect-ratio: 1; border-radius: 50%; z-index: 5; }
 #hud .joy-zone .joy-stick { display: none; }
+
+/* the clock: his own seven bars, measured off his 0, 5 and 9 and drawn as
+   rectangles. No font, no chamfer, no slant. */
+#hud #timer-label { display: none !important; }
+#hud #clock-face {
+  position: absolute; left: 39.68%; top: 3.125%; width: 11.119%;
+  aspect-ratio: 153 / 37; z-index: 4; display: block; pointer-events: none;
+}

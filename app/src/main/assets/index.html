@@ -7,7 +7,7 @@
 <meta name="mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <title>Mini Malita - المرحلة 1</title>
-<link rel="stylesheet" href="styles.css?v=40" />
+<link rel="stylesheet" href="styles.css?v=41" />
 </head>
 <body>
 
@@ -19,6 +19,7 @@
   <img class="sl" id="sl-zoom" src="zoom.png" alt="" />
   <div id="vitals-fill"><div class="track" id="hp-track"><i id="hp-fill"></i></div><div class="track" id="fuel-track"><i id="fuel-fill"></i></div></div>
   <img class="sl" id="sl-vitals" src="vitals.png" alt="" />
+  <img class="sl" id="sl-fuel" src="fuel.png" alt="" />
   <img class="sl" id="sl-weapon" src="weapon.png" alt="" />
   <!-- the gun slot: a per-weapon image fills this rect, so a different gun
        draws a different shape later. The pistol is the one that exists. -->
@@ -26,7 +27,8 @@
   <span id="ammo-label" dir="ltr">&#8734;</span>
   <span id="reserve-label" dir="ltr">&#8734;</span>
   <img class="sl" id="sl-rounds" src="rounds.png" alt="" />
-  <span id="timer-label" dir="ltr">15:00</span>
+  <span id="timer-label" dir="ltr" hidden>15:00</span>
+  <canvas id="clock-face" aria-hidden="true"></canvas>
   <img class="sl" id="sl-move" src="move.png" alt="" />
   <img class="sl" id="sl-fire" src="fire.png" alt="" />
   <img class="sl" id="sl-grenade" src="grenade.png" alt="" />
@@ -163,8 +165,8 @@
   // refresh can catch one module missing. Retry once with a fresh query string
   // before giving up, and say so instead of leaving a white screen.
   const boot = document.getElementById('boot-error');
-  import('./src/main.js?v=40')
-    .catch(() => import('./src/main.js?v=40&r=' + Date.now()))
+  import('./src/main.js?v=41')
+    .catch(() => import('./src/main.js?v=41&r=' + Date.now()))
     .catch(() => { if (boot) boot.style.display = 'grid'; });
 </script>
 </body>
