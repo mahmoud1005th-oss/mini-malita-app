@@ -190,9 +190,14 @@
         </label>
       </div>
       <input id="menu-name" type="text" autocomplete="nickname" maxlength="16" placeholder="اسمك" />
-      <button id="menu-play" type="button">ابدأ اللعب</button>
-      <button id="menu-room" type="button">لعب مع صاحبك</button>
     </div>
+  </div>
+  <!-- The two buttons that leave this screen live in their own bar, pinned to
+       the bottom of the menu. The panel above can scroll; this bar cannot, so
+       ابدأ اللعب is on screen and tappable on any phone height. -->
+  <div class="menu-bar">
+    <button id="menu-play" type="button">ابدأ اللعب</button>
+    <button id="menu-room" type="button">لعب مع صاحبك</button>
   </div>
 </div>
 

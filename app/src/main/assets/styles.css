@@ -303,8 +303,13 @@ body {
   position: fixed;
   inset: 0;
   z-index: 40;
-  display: grid;
-  place-items: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  /* room at the bottom for the pinned bar, so the card never hides under it */
+  padding: 8px 8px 64px;
+  box-sizing: border-box;
   background: radial-gradient(120% 120% at 50% 0%, #16202e 0%, #0b1119 70%);
   color: #e8eef6;
   font-size: 12px;
@@ -318,7 +323,11 @@ body {
   align-items: stretch;
   padding: 12px;
   width: min(820px, 96vw);
-  max-height: 96vh;
+  /* fit whatever height the phone gives us, and scroll inside instead of
+     pushing anything off the screen */
+  max-height: 100%;
+  min-height: 0;
+  box-sizing: border-box;
   border-radius: 16px;
   border: 1px solid rgba(255, 255, 255, 0.12);
   background: rgba(12, 18, 28, 0.9);
@@ -339,7 +348,16 @@ body {
 #menu-canvas { width: 150px; height: 190px; }
 #menu-char-name { font-size: 11px; color: #ffeaa7; }
 
-.menu-options { flex: 1 1 300px; display: flex; flex-direction: column; gap: 8px; min-width: 300px; }
+.menu-options {
+  flex: 1 1 300px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 300px;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
 
 .menu-tabs { display: flex; gap: 6px; }
 .menu-tab {
@@ -387,7 +405,41 @@ body {
 }
 .swatch.on { border-color: #7ef0b0; box-shadow: 0 0 0 2px rgba(126, 240, 176, 0.3); }
 
-.menu-actions { display: flex; flex-direction: column; gap: 8px; min-width: 130px; }
+.menu-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 130px;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* The pinned bar. Nothing here scrolls and nothing above it can push it. */
+.menu-bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  gap: 8px;
+  align-items: stretch;
+  padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
+  background: linear-gradient(180deg, rgba(11, 17, 25, 0) 0%, rgba(11, 17, 25, 0.94) 42%);
+  z-index: 3;
+}
+
+.menu-bar #menu-play {
+  flex: 1 1 auto;
+  font-size: 16px;
+  padding: 13px 0;
+}
+
+.menu-bar #menu-room {
+  flex: 0 0 auto;
+  min-width: 132px;
+  padding: 0 14px;
+}
 .menu-actions input {
   width: 100%;
   padding: 8px 10px;
@@ -984,4 +1036,18 @@ body {
   border-radius: 5px;
   padding: 3px 10px;
   text-shadow: none;
+}
+
+/* Narrow screens: the three columns cannot keep their minimum widths on a small
+   phone held sideways, and the loadout column was being cut off at the edge.
+   Shrink the minimums and the gaps so the whole card fits. */
+@media (max-width: 680px) {
+  .menu-card { gap: 8px; padding: 8px; }
+  .menu-preview { min-width: 104px; }
+  #menu-canvas { width: 104px; height: 132px; }
+  .menu-options { min-width: 0; }
+  .menu-actions { min-width: 104px; }
+  .menu-tab { font-size: 11px; padding: 6px 8px; }
+  .menu-bar #menu-room { min-width: 104px; font-size: 10px; }
+  .menu-bar #menu-play { font-size: 15px; }
 }
