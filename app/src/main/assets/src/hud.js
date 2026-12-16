@@ -3,10 +3,137 @@
 // positioned in the stylesheet, never by document order, because the page is
 // rtl.
 
-import { RULES } from './config.js?v=39';
-import { currentWeapon } from './weapons.js?v=39';
+import { RULES } from './config.js?v=41';
+import { currentWeapon } from './weapons.js?v=41';
 
 const INF = '\u221e'; // infinite ammo and grenades are his rules
+
+// The clock face: seven rectangles per digit, measured off his own 0, 5 and 9.
+// Every dimension below is his pixel, in a 153 x 37 box that is his ink box for
+// "05:09". Bars are 6 px thick, a digit is 28 x 37, the pitch is 35 px and the
+// colon sits at x 73. Square ends, no chamfer, no slant. His zero carries a
+// slash, measured off both of the zeros in his screenshot.
+const CLOCK_W = 153;
+const CLOCK_H = 37;
+const CLOCK_DIGIT_W = 28;
+const CLOCK_DIGIT_H = 37;
+const CLOCK_DIGIT_X = [0, 35, 90, 125];
+// Fitted to his three digits (0, 5, 9) against his own pixels: bars 6 thick,
+// middle bar at y 15, vertical bars 6 wide, the lower verticals start under the
+// middle bar (y 21) and the horizontal bars stop at 24 where a vertical bar
+// closes the corner, otherwise they run the full 28. Digit corners are rounded
+// at radius 4 where two bars meet.
+const CLOCK_BAR = 6;
+const CLOCK_MID_Y = 15;
+const CLOCK_MID_H = 6;
+const CLOCK_VBAR_W = 6;
+const CLOCK_HLEN = 24;
+const CLOCK_CORNER = 4;
+const CLOCK_SLASH = [[28, 10], [35, 10], [15, 26], [8, 26]]; // his slashed zero
+
+function clockSegs(ch) {
+  const bar = CLOCK_BAR;
+  const vw = CLOCK_VBAR_W;
+  const lit = CLOCK_DIGITS[ch];
+  if (!lit) return null;
+  const has = (k) => lit.indexOf(k) >= 0;
+  const aLen = has('b') ? CLOCK_HLEN : 28;
+  const dLen = has('c') ? CLOCK_HLEN : 28;
+  const gLen = has('b') || has('c') ? CLOCK_HLEN : 28;
+  const rects = [];
+  if (has('a')) rects.push([0, 0, aLen, bar]);
+  if (has('d')) rects.push([0, CLOCK_DIGIT_H - bar, dLen, bar]);
+  if (has('g')) rects.push([0, CLOCK_MID_Y, gLen, CLOCK_MID_H]);
+  if (has('f')) rects.push([0, bar, vw, CLOCK_MID_Y + CLOCK_MID_H - bar]);
+  if (has('b')) rects.push([CLOCK_DIGIT_W - vw, bar, vw, CLOCK_MID_Y + CLOCK_MID_H - bar]);
+  if (has('e')) rects.push([0, CLOCK_MID_Y + CLOCK_MID_H, vw, CLOCK_DIGIT_H - bar - CLOCK_MID_Y - CLOCK_MID_H]);
+  if (has('c')) rects.push([CLOCK_DIGIT_W - vw, CLOCK_MID_Y + CLOCK_MID_H, vw, CLOCK_DIGIT_H - bar - CLOCK_MID_Y - CLOCK_MID_H]);
+  const r = CLOCK_CORNER;
+  const radius = [
+    has('a') && has('f') ? r : 0, // top left
+    has('a') && has('b') ? r : 0, // top right
+    has('d') && has('c') ? r : 0, // bottom right
+    has('d') && has('e') ? r : 0, // bottom left
+  ];
+  return { rects, radius };
+}
+const CLOCK_DIGITS = {
+  '0': 'abcdef',
+  '1': 'bc',
+  '2': 'abged',
+  '3': 'abgcd',
+  '4': 'fgbc',
+  '5': 'afgcd',
+  '6': 'afgecd',
+  '7': 'abc',
+  '8': 'abcdefg',
+  '9': 'abcdfg',
+};
+const CLOCK_INK = '#eeeeee';
+if (typeof window !== 'undefined') window.__drawClock = (t) => drawClockFace(t);
+
+function drawClockFace(text) {
+  const cv = typeof document === 'undefined' ? null : document.getElementById('clock-face');
+  if (!cv) return;
+  const boxW = cv.clientWidth;
+  const boxH = cv.clientHeight;
+  if (!boxW || !boxH) return;
+  // Supersample: his digits are soft at the edges, so draw the bars at four
+  // times the box and let the browser bring them down. Crisp rectangles read
+  // sharper than his face and the difference shows up on every edge.
+  const dpr = Math.min(2, (typeof window !== 'undefined' && window.devicePixelRatio) || 1);
+  const ss = 4;
+  const bw = Math.round(boxW * dpr * ss);
+  const bh = Math.round(boxH * dpr * ss);
+  if (cv.width !== bw || cv.height !== bh) {
+    cv.width = bw;
+    cv.height = bh;
+  }
+  const g = cv.getContext('2d');
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  g.clearRect(0, 0, bw, bh);
+  const s = bw / CLOCK_W; // one scale, width-driven, so his proportions hold
+  g.setTransform(s, 0, 0, s, 0, 0);
+  g.fillStyle = CLOCK_INK;
+  const chars = String(text || '--:--').padEnd(5, ' ');
+  for (let i = 0; i < 5; i += 1) {
+    if (i === 2) {
+      g.fillRect(73, 6, 7, 8);
+      g.fillRect(73, 23, 7, 8);
+      continue;
+    }
+    const face = clockSegs(chars[i]);
+    if (!face) continue;
+    const dx = CLOCK_DIGIT_X[i > 2 ? i - 1 : i];
+    const [tl, tr, br, bl] = face.radius;
+    const W = CLOCK_DIGIT_W;
+    const Hh = CLOCK_DIGIT_H;
+    g.save();
+    g.translate(dx, 0);
+    g.beginPath();
+    g.moveTo(tl, 0);
+    g.lineTo(W - tr, 0);
+    if (tr) g.quadraticCurveTo(W, 0, W, tr); else g.lineTo(W, 0);
+    g.lineTo(W, Hh - br);
+    if (br) g.quadraticCurveTo(W, Hh, W - br, Hh); else g.lineTo(W, Hh);
+    g.lineTo(bl, Hh);
+    if (bl) g.quadraticCurveTo(0, Hh, 0, Hh - bl); else g.lineTo(0, Hh);
+    g.lineTo(0, tl);
+    if (tl) g.quadraticCurveTo(0, 0, tl, 0); else g.lineTo(0, 0);
+    g.closePath();
+    g.clip();
+    for (const r of face.rects) g.fillRect(r[0], r[1], r[2], r[3]);
+    if (chars[i] === '0') {
+      g.beginPath();
+      g.moveTo(CLOCK_SLASH[0][0], CLOCK_SLASH[0][1]);
+      for (let k = 1; k < CLOCK_SLASH.length; k += 1) g.lineTo(CLOCK_SLASH[k][0], CLOCK_SLASH[k][1]);
+      g.closePath();
+      g.fill();
+    }
+    g.restore();
+  }
+}
+
 
 // Dev readout (fps, speed, ground state). Off unless the page is opened with
 // ?debug=1, so nobody playing the game ever sees it on the screen.
@@ -228,6 +355,7 @@ function drawClockFace(text) {
       const mm = String(Math.floor(t / 60)).padStart(2, '0');
       const ss = String(Math.floor(t % 60)).padStart(2, '0');
       timerLabel.textContent = `${mm}:${ss}`;
+      drawClockFace(timerLabel.textContent);
     }
     if (weaponLabel && world?.weapons) {
       weaponLabel.textContent = currentWeapon(world).name;
