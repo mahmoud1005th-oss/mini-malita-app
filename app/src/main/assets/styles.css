@@ -1168,6 +1168,12 @@ body {
   background: none;
   border: 0;
 }
+#timer-label { display: none; }
+#timer-face {
+  display: block;
+  height: 7vh;
+  width: auto;
+}
 #timer-label {
   font-size: 6.2vh;
   font-weight: 700;
@@ -1189,7 +1195,8 @@ body {
   border: 0.45vh solid var(--hud-line);
   border-radius: 0.7vh;
   background: var(--hud-panel);
-  clip-path: polygon(0 0, 100% 0, 100% 100%, 15% 100%, 0 72%);
+  /* his panel is a beveled trapezoid: the top-right and bottom-left corners are cut */
+  clip-path: polygon(0 0, 80% 0, 100% 28%, 100% 100%, 20% 100%, 0 72%);
   display: block;
   direction: ltr;
 }
