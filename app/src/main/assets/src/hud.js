@@ -8,6 +8,10 @@ import { currentWeapon } from './weapons.js?v=33';
 
 const INF = '\u221e'; // infinite ammo and grenades are his rules
 
+// Dev readout (fps, speed, ground state). Off unless the page is opened with
+// ?debug=1, so nobody playing the game ever sees it on the screen.
+const DEBUG_READOUT = typeof location !== 'undefined' && /[?&]debug=1/.test(location.search);
+
 export function createHud({
   hpFill,
   armourFill,
@@ -200,9 +204,12 @@ export function createHud({
       }
     }
     if (debugText) {
-      debugText.textContent =
-        `${fps} fps \u00b7 ${Math.round(Math.abs(player.vx))} px/s \u00b7 ` +
-        `vy ${Math.round(player.vy)} \u00b7 ${player.onGround ? 'ground' : 'air'}`;
+      debugText.hidden = !DEBUG_READOUT;
+      if (DEBUG_READOUT) {
+        debugText.textContent =
+          `${fps} fps \u00b7 ${Math.round(Math.abs(player.vx))} px/s \u00b7 ` +
+          `vy ${Math.round(player.vy)} \u00b7 ${player.onGround ? 'ground' : 'air'}`;
+      }
     }
   }
 

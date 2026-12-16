@@ -559,6 +559,31 @@ function applyMap(index) {
   if (Network.isOnline()) Bots.clear(world);
   cam.x = next.spawn.x;
   cam.y = next.spawn.y;
+  settleSpawn();
+}
+
+// His spawn points are his, but one of them lands inside his own geometry, and
+// a soldier spawned inside a solid can never get out. Nothing about the map
+// changes here: only the soldier's starting position is lifted clear of
+// whatever it is buried in, and only when it is buried.
+function settleSpawn() {
+  const solids = world.solids || [];
+  const body = { x: player.x, y: player.y, w: player.w, h: player.h };
+  for (let guard = 0; guard < 40; guard++) {
+    let hit = null;
+    for (const s of solids) {
+      if (body.x < s.x + s.w && body.x + body.w > s.x && body.y < s.y + s.h && body.y + body.h > s.y) {
+        hit = s;
+        break;
+      }
+    }
+    if (!hit) break;
+    body.y = Math.max(0, hit.y - body.h - 1);
+  }
+  player.x = body.x;
+  player.y = body.y;
+  player.prevX = body.x;
+  player.prevY = body.y;
 }
 
 function respawn() {
@@ -643,6 +668,7 @@ function step(dt) {
   if (world.matchTimer > 0) world.matchTimer = Math.max(0, world.matchTimer - dt);
   if (world.matchTimer <= 0 && !world.matchOver) endMatch();
   Weapons.update(world, dt);
+  Weapons.hazardTick(world, dt);
   Pickups.update(world, dt);
   // A room means people: bots stand down while online and come back if the
   // match falls back to local. Single-player never changes.
@@ -835,8 +861,10 @@ function frame(nowMs) {
   hud.updateScoreboard(world, frameTime);
 
   // Once the match is online the room chip says everything the button would,
-  // so the button steps out of the way rather than sitting on the screen.
-  if (joinBtn) joinBtn.hidden = Network.isOnline();
+  // so the button steps out of the way. It also steps out while a match is
+  // being played offline: a "play with a friend" button has no business
+  // sitting over the map in the middle of a firefight.
+  if (joinBtn) joinBtn.hidden = Network.isOnline() || !menu.isOpen();
 
   // The lobby is the room made visible: who is in it, by name, and the one
   // button that starts everyone at once.

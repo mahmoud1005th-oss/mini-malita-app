@@ -582,3 +582,33 @@ export function draw(ctx, world) {
     ctx.fillRect(g.x - 1.5, g.y - 9, 3, 4);
   }
 }
+
+// His maps carry hazard rectangles of their own, all of them gas pits. Until
+// now they were data only: nothing in the game read them, so a player could
+// stand in his gas and lose nothing. Gas drains health for as long as you are
+// inside it, the same way his gas grenade does, and the spawn shield still
+// protects for its three seconds.
+const GAS_DPS = 22;
+
+export function hazardTick(world, dt) {
+  const map = world.map;
+  const hazards = (map && map.hazards) || [];
+  if (!hazards.length) return;
+  const player = world.player;
+  const inside = (e, h) =>
+    e.x < h.x + h.w && e.x + e.w > h.x && e.y < h.y + h.h && e.y + e.h > h.y;
+  let playerInGas = false;
+  for (const h of hazards) {
+    if (h.type !== 'gas') continue;
+    if (player && !player.dead && !(player.guard > 0) && inside(player, h)) {
+      playerInGas = true;
+      player.hp -= GAS_DPS * dt;
+      if (player.hp <= 0) { player.hp = 0; player.dead = true; }
+    }
+    for (const bot of world.bots || []) {
+      if (bot.dead || bot.guard > 0) continue;
+      if (inside(bot, h)) bot.hp -= GAS_DPS * dt;
+    }
+  }
+  world.inGas = playerInGas;
+}

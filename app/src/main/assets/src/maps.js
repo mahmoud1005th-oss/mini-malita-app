@@ -16,14 +16,16 @@ import { EXTRA_MAPS } from './maps_extra.js?v=33';
 
 const MAPS_DB = [
   {
-    bgTop: '#8ec9e2',
-    bgBottom: '#e8f5f9',
-    wallColor: '#7a5b3a',
-    earthColor: '#8a6a44',
-    capColor: '#5f9e3d',
-    edgeColor: '#20180f',
-    hillFar: '#b7d4e2',
-    hillNear: '#9dc0d3',
+    // His own colours for this map, straight out of 006_maps.js. They had been
+    // replaced with a sky-blue and grass palette that is not in his file.
+    bgTop: '#1e272e',
+    bgBottom: '#2f3640',
+    wallColor: '#576574',
+    earthColor: '#3f4a57',
+    capColor: '#6b7c8f',
+    edgeColor: '#141a21',
+    hillFar: '#26333f',
+    hillNear: '#1c2733',
     spawn: { x: 400, y: 700 },
     world: { width: 2400, height: 1200 },
     platforms: [

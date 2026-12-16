@@ -576,8 +576,14 @@ export function createRenderer(canvas) {
     capColor = mapStyle && mapStyle.capColor ? mapStyle.capColor : null;
     earthColor = mapStyle && mapStyle.earthColor ? mapStyle.earthColor : null;
     edgeColor = (mapStyle && mapStyle.edgeColor) || '#1a1f26';
-    hillFar = (mapStyle && mapStyle.hillFar) || '#a8c6d8';
-    hillNear = (mapStyle && mapStyle.hillNear) || '#8fb2c8';
+    // The hills are ours, not his, so they take their colour from his map's own
+    // background instead of the default daylight blue: a pale sky-blue mountain
+    // sitting inside one of his dark tunnels is the first thing a player sees
+    // and it is not his palette.
+    hillFar = (mapStyle && mapStyle.hillFar)
+      || (mapStyle && mapStyle.bgTop ? mixHex(mapStyle.bgTop, mapStyle.bgBottom || mapStyle.bgTop, 0.55) : '#a8c6d8');
+    hillNear = (mapStyle && mapStyle.hillNear)
+      || (mapStyle && mapStyle.bgTop ? mixHex(mapStyle.bgTop, '#000000', 0.22) : '#8fb2c8');
     wallTop = wallColor ? mixHex(wallColor, '#ffffff', 0.22) : null;
     wallShade = wallColor ? mixHex(wallColor, '#000000', 0.25) : null;
 
@@ -622,6 +628,30 @@ export function createRenderer(canvas) {
       if (b > groundY) groundY = b;
     }
     for (const p of solids) drawPlatform(p);
+
+    // His gas pits. They were invisible as well as harmless: his maps carry the
+    // rectangles, nothing drew them. Drawn as a green mist that breathes, so a
+    // player can see where not to stand.
+    const gasPits = (world && world.map && world.map.hazards) || [];
+    for (const h of gasPits) {
+      if (h.type !== 'gas') continue;
+      const t = world ? world.time : 0;
+      const g = ctx.createLinearGradient(0, h.y - h.h * 1.4, 0, h.y + h.h);
+      g.addColorStop(0, 'rgba(120, 220, 120, 0.05)');
+      g.addColorStop(0.6, 'rgba(96, 200, 110, 0.30)');
+      g.addColorStop(1, 'rgba(70, 160, 90, 0.10)');
+      ctx.fillStyle = g;
+      ctx.fillRect(h.x, h.y - h.h * 1.4, h.w, h.h * 2.4);
+      ctx.fillStyle = 'rgba(198, 255, 198, 0.20)';
+      for (let i = 0; i < 7; i++) {
+        const seed = i * 1.7 + h.x * 0.01;
+        const bx = h.x + (Math.sin(t * 0.6 + seed) * 0.5 + 0.5) * h.w;
+        const by = h.y - h.h * 1.3 + ((t * 18 + i * 23) % (h.h * 2.2));
+        ctx.beginPath();
+        ctx.arc(bx, by, 2.6 + (i % 3), 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
 
     // one camera transform for the whole frame: entities draw inside it
     if (world) {
