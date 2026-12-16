@@ -4,24 +4,24 @@
 // that interpolates between the last two steps. On a 120 Hz phone the physics
 // still advances 60 times a second, so the game does not run at double speed.
 
-import { CAMERA, PHYS, RENDER, SOLDIER, RULES } from './config.js?v=36';
-import { createFixedLoop } from './loop.js?v=36';
-import { loadMap } from './maps.js?v=36';
-import { createSoldier, stepSoldier } from './physics.js?v=36';
-import { createCamera, updateCamera } from './camera.js?v=36';
-import { createRenderer, setViewScale } from './render.js?v=36';
-import { createInput } from './input.js?v=36';
-import { createHud } from './hud.js?v=36';
-import * as fx from './fx.js?v=36';
-import * as audio from './audio.js?v=36';
-import * as Weapons from './weapons.js?v=36';
-import { cycleWeapon, currentWeapon, setLoadout, WEAPONS as ALL_WEAPONS } from './weapons.js?v=36';
-import * as Pickups from './pickups.js?v=36';
-import * as Art from './art.js?v=36';
-import * as Sprites from './sprites.js?v=36';
-import * as Bots from './bots.js?v=36';
-import * as Network from './network.js?v=36';
-import { createMenu } from './menu.js?v=36';
+import { CAMERA, PHYS, RENDER, SOLDIER, RULES } from './config.js?v=37';
+import { createFixedLoop } from './loop.js?v=37';
+import { loadMap } from './maps.js?v=37';
+import { createSoldier, stepSoldier } from './physics.js?v=37';
+import { createCamera, updateCamera } from './camera.js?v=37';
+import { createRenderer, setViewScale } from './render.js?v=37';
+import { createInput } from './input.js?v=37';
+import { createHud } from './hud.js?v=37';
+import * as fx from './fx.js?v=37';
+import * as audio from './audio.js?v=37';
+import * as Weapons from './weapons.js?v=37';
+import { cycleWeapon, currentWeapon, setLoadout, WEAPONS as ALL_WEAPONS } from './weapons.js?v=37';
+import * as Pickups from './pickups.js?v=37';
+import * as Art from './art.js?v=37';
+import * as Sprites from './sprites.js?v=37';
+import * as Bots from './bots.js?v=37';
+import * as Network from './network.js?v=37';
+import { createMenu } from './menu.js?v=37';
 
 const canvas = document.getElementById('gameCanvas');
 const map = loadMap();
@@ -543,7 +543,7 @@ function applyZoom() {
   const wanted = zoomLevelFor(zoomIndex);
   zoomTarget = Math.max(wanted, zoomFloor());
   if (zoomButton) zoomButton.classList.toggle('active', zoomIndex > 0);
-  if (zoomTag) zoomTag.textContent = `x${zoomIndex + 1}`;
+  if (zoomTag) zoomTag.textContent = `${zoomIndex + 1}x`;
   if (zoomButton) {
     zoomButton.setAttribute('title', `تكبير x${zoomIndex + 1}`);
     zoomButton.setAttribute('aria-label', `تكبير x${zoomIndex + 1}`);

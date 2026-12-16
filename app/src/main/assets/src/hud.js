@@ -3,8 +3,8 @@
 // positioned in the stylesheet, never by document order, because the page is
 // rtl.
 
-import { RULES } from './config.js?v=36';
-import { currentWeapon } from './weapons.js?v=36';
+import { RULES } from './config.js?v=37';
+import { currentWeapon } from './weapons.js?v=37';
 
 const INF = '\u221e'; // infinite ammo and grenades are his rules
 
@@ -135,6 +135,67 @@ export function createHud({
     }
   }
 
+
+// The clock face. His reference has a segmented digital display, and no font on
+// a phone gives that for certain, so the digits are drawn here: seven bars per
+// digit and two square dots for the colon.
+const SEGMENTS = {
+  '0': 'abcdef', '1': 'bc', '2': 'abged', '3': 'abgcd', '4': 'fgbc',
+  '5': 'afgcd', '6': 'afgecd', '7': 'abc', '8': 'abcdefg', '9': 'abcdfg',
+};
+
+function drawDigit(g, x, y, w, h, t, on) {
+  const mid = y + h / 2;
+  const vh = h / 2 - t * 1.6;
+  const bars = {
+    a: [x + t, y, w - 2 * t, t],
+    b: [x + w - t, y + t * 0.9, t, vh],
+    c: [x + w - t, mid + t * 0.7, t, vh],
+    d: [x + t, y + h - t, w - 2 * t, t],
+    e: [x, mid + t * 0.7, t, vh],
+    f: [x, y + t * 0.9, t, vh],
+    g: [x + t, mid - t / 2, w - 2 * t, t],
+  };
+  for (const key of on) {
+    const b = bars[key];
+    if (b) g.fillRect(b[0], b[1], b[2], b[3]);
+  }
+}
+
+function drawClockFace(text) {
+  const cv = document.getElementById('timer-face');
+  if (!cv) return;
+  const h = Math.max(16, Math.round(cv.clientHeight || 0)) || 40;
+  const t = Math.max(2, Math.round(h * 0.14));
+  const dw = Math.round(h * 0.5);
+  const gap = Math.round(h * 0.14);
+  const colonW = Math.round(h * 0.24);
+  const chars = String(text || '').split('');
+  const width = chars.reduce((n, ch) => n + (ch === ':' ? colonW : dw) + gap, -gap);
+  const dpr = Math.min(3, (typeof devicePixelRatio === 'number' ? devicePixelRatio : 1));
+  if (cv.width !== Math.round(width * dpr) || cv.height !== Math.round(h * dpr)) {
+    cv.width = Math.round(width * dpr);
+    cv.height = Math.round(h * dpr);
+    cv.style.width = width + 'px';
+  }
+  const g = cv.getContext('2d');
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.clearRect(0, 0, width, h);
+  g.fillStyle = '#ffffff';
+  let x = 0;
+  for (const ch of chars) {
+    if (ch === ':') {
+      const s = Math.max(2, Math.round(t * 1.1));
+      g.fillRect(x + (colonW - s) / 2, h * 0.3, s, s);
+      g.fillRect(x + (colonW - s) / 2, h * 0.6, s, s);
+      x += colonW + gap;
+      continue;
+    }
+    drawDigit(g, x, 0, dw, h, t, SEGMENTS[ch] || '');
+    x += dw + gap;
+  }
+}
+
   let lastFeed = '';
   let lastBanner = '';
   let bannerTimer = 0;
@@ -163,22 +224,15 @@ export function createHud({
       const mm = String(Math.floor(t / 60)).padStart(2, '0');
       const ss = String(Math.floor(t % 60)).padStart(2, '0');
       timerLabel.textContent = `${mm}:${ss}`;
+      drawClockFace(`${mm}:${ss}`);
     }
     if (weaponLabel && world?.weapons) {
       weaponLabel.textContent = currentWeapon(world).name;
     }
-    // His reference shows numbers in the weapon panel, not an infinity sign.
-    // Ammo stays unlimited by his own rule, so the two figures are the weapon's
-    // own real numbers: damage per round on the left, rounds per minute on the
-    // right. Nothing is invented and nothing pretends to run out.
-    const gun = world.weapons ? currentWeapon(world) : null;
-    if (ammoLabel) {
-      ammoLabel.textContent = gun ? String(Math.round(gun.damage || 0)).padStart(3, '0') : '000';
-    }
-    if (reserveLabel) {
-      const rpm = gun && gun.intervalMs ? Math.round(60000 / gun.intervalMs) : 0;
-      reserveLabel.textContent = String(rpm).padStart(3, '0');
-    }
+    // His rule: ammo is infinite, so the panel shows the infinity mark at both
+    // ends, as it did before. Numbers would have been a nicer-looking lie.
+    if (ammoLabel) ammoLabel.textContent = INF;
+    if (reserveLabel) reserveLabel.textContent = INF;
     if (grenadeLabel) grenadeLabel.textContent = RULES.infiniteGrenades ? INF : '0';
     if (scoreLabel && world?.score) {
       scoreLabel.textContent = `K ${world.score.kills}  D ${world.score.deaths}`;
