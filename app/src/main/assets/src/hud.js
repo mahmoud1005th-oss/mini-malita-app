@@ -3,8 +3,8 @@
 // positioned in the stylesheet, never by document order, because the page is
 // rtl.
 
-import { RULES } from './config.js?v=37';
-import { currentWeapon } from './weapons.js?v=37';
+import { RULES } from './config.js?v=38';
+import { currentWeapon } from './weapons.js?v=38';
 
 const INF = '\u221e'; // infinite ammo and grenades are his rules
 
@@ -146,15 +146,16 @@ const SEGMENTS = {
 
 function drawDigit(g, x, y, w, h, t, on) {
   const mid = y + h / 2;
-  const vh = h / 2 - t * 1.6;
+  const vh = h / 2 - t * 1.7;
+  const inset = t * 0.9;
   const bars = {
-    a: [x + t, y, w - 2 * t, t],
-    b: [x + w - t, y + t * 0.9, t, vh],
-    c: [x + w - t, mid + t * 0.7, t, vh],
-    d: [x + t, y + h - t, w - 2 * t, t],
-    e: [x, mid + t * 0.7, t, vh],
-    f: [x, y + t * 0.9, t, vh],
-    g: [x + t, mid - t / 2, w - 2 * t, t],
+    a: [x + inset, y, w - 2 * inset, t],
+    b: [x + w - t, y + inset, t, vh],
+    c: [x + w - t, mid + t * 0.6, t, vh],
+    d: [x + inset, y + h - t, w - 2 * inset, t],
+    e: [x, mid + t * 0.6, t, vh],
+    f: [x, y + inset, t, vh],
+    g: [x + inset, mid - t / 2, w - 2 * inset, t],
   };
   for (const key of on) {
     const b = bars[key];
@@ -166,10 +167,13 @@ function drawClockFace(text) {
   const cv = document.getElementById('timer-face');
   if (!cv) return;
   const h = Math.max(16, Math.round(cv.clientHeight || 0)) || 40;
-  const t = Math.max(2, Math.round(h * 0.14));
-  const dw = Math.round(h * 0.5);
-  const gap = Math.round(h * 0.14);
-  const colonW = Math.round(h * 0.24);
+  // Proportions of a real seven-segment digit: about 0.6 of the height wide,
+  // bars a tenth of the height thick, so the shapes read as digits and not as
+  // blocks.
+  const t = Math.max(2, Math.round(h * 0.105));
+  const dw = Math.round(h * 0.6);
+  const gap = Math.round(h * 0.15);
+  const colonW = Math.round(h * 0.26);
   const chars = String(text || '').split('');
   const width = chars.reduce((n, ch) => n + (ch === ':' ? colonW : dw) + gap, -gap);
   const dpr = Math.min(3, (typeof devicePixelRatio === 'number' ? devicePixelRatio : 1));

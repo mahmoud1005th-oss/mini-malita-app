@@ -2,14 +2,14 @@
 // interpolated between the last two fixed steps so motion stays smooth on a
 // 120 Hz screen while physics still runs at 60 Hz.
 
-import { PHYS, RENDER, SOLDIER, WORLD } from './config.js?v=37';
-import * as Creator from './creator.js?v=37';
-import * as Weapons from './weapons.js?v=37';
-import * as Pickups from './pickups.js?v=37';
-import * as Bots from './bots.js?v=37';
-import * as fx from './fx.js?v=37';
-import * as Art from './art.js?v=37';
-import * as Sprites from './sprites.js?v=37';
+import { PHYS, RENDER, SOLDIER, WORLD } from './config.js?v=38';
+import * as Creator from './creator.js?v=38';
+import * as Weapons from './weapons.js?v=38';
+import * as Pickups from './pickups.js?v=38';
+import * as Bots from './bots.js?v=38';
+import * as fx from './fx.js?v=38';
+import * as Art from './art.js?v=38';
+import * as Sprites from './sprites.js?v=38';
 
 const SKY_TOP = '#141d2b';
 const SKY_BOTTOM = '#2b3a4d';

@@ -3,7 +3,7 @@
 // straight from his own sheets - nothing is redrawn or recoloured. A part that
 // has not decoded yet simply does not draw, so the body never disappears.
 
-import { drawLegRig } from './sprites.js?v=37';
+import { drawLegRig } from './sprites.js?v=38';
 
 const cache = {};
 function piece(name) {

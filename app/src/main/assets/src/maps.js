@@ -11,8 +11,8 @@
 // is built on a 2600 px wide world (his own line sets WORLD.width = 2600), so
 // the world size travels with the map instead of being one global number.
 
-import { WORLD, WORLD_SCALE } from './config.js?v=37';
-import { EXTRA_MAPS } from './maps_extra.js?v=37';
+import { WORLD, WORLD_SCALE } from './config.js?v=38';
+import { EXTRA_MAPS } from './maps_extra.js?v=38';
 
 const MAPS_DB = [
   {
