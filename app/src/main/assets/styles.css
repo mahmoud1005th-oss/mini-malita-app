@@ -1410,7 +1410,7 @@ body {
 }
 #hud #btn-zoom    { left: 1.599%;  top: 1.432%;  width: 9.738%;  aspect-ratio: 1; }
 #hud #btn-grenade { left: 23.256%; top: 79.167%; width: 10.320%; aspect-ratio: 1; }
-#hud #btn-melee   { left: 67.878%; top: 79.688%; width: 9.738%;  aspect-ratio: 1; }
+#hud #btn-melee   { left: 67.878%; top: 79.688%; width: min(9.738%, 19vh);  aspect-ratio: 1; }
 #hud #btn-weapon  { left: 67.878%; top: 40.000%; width: 9.738%;  aspect-ratio: 1; }
 #hud #btn-jetpack { left: 79.000%; top: 40.000%; width: 9.738%;  aspect-ratio: 1; }
 #hud #btn-zoom:active, #hud #btn-grenade:active, #hud #btn-melee:active,
@@ -1423,8 +1423,8 @@ body {
 
 /* touch zones over his pad and his fire disc; his art already has the knob */
 #hud .joy-zone { background: none !important; border: 0 !important; box-shadow: none !important; }
-#hud .joy-zone.move { position: absolute; left: 2.616%; top: 57.682%; width: 20.349%; aspect-ratio: 1; border-radius: 50%; z-index: 5; }
-#hud .joy-zone.fire { position: absolute; left: 77.180%; top: 59.245%; width: 21.512%; aspect-ratio: 1; border-radius: 50%; z-index: 5; }
+#hud .joy-zone.move { position: absolute; left: 2.616%; top: 57.682%; width: min(20.349%, 38vh); aspect-ratio: 1; border-radius: 50%; z-index: 5; }
+#hud .joy-zone.fire { position: absolute; left: 77.180%; top: 59.245%; width: min(21.512%, 37vh); aspect-ratio: 1; border-radius: 50%; z-index: 5; }
 #hud .joy-zone .joy-stick { display: none; }
 
 /* the clock: his own seven bars, measured off his 0, 5 and 9 and drawn as
@@ -1445,10 +1445,10 @@ body {
 #art-vitals  { left: 11.919%; top: 2.214%;  width: 24.782%; z-index: 3; }
 #art-weapon  { left: 53.415%; top: 2.214%;  width: 22.384%; z-index: 3; }
 #art-rounds  { left: 87.209%; top: 2.474%;  width: 10.756%; }
-#art-move    { left: 2.980%;  top: 60.026%; width: 19.549%; }
-#art-fire    { left: 78.270%; top: 60.938%; width: 19.477%; }
-#art-grenade { left: 23.547%; top: 79.167%; width: 9.738%;  }
-#art-melee   { left: 68.097%; top: 79.688%; width: 9.738%;  }
+#art-move    { left: 2.980%;  top: 60.026%; width: min(19.549%, 38vh); }
+#art-fire    { left: 78.270%; top: 60.938%; width: min(19.477%, 37vh); }
+#art-grenade { left: 23.547%; top: 79.167%; width: min(9.738%, 19vh);  }
+#art-melee   { left: 68.097%; top: 79.688%; width: min(9.738%, 19vh);  }
 #art-thrust  { left: 66.860%; top: 39.063%; width: 9.738%;  }
 #art-swap    { left: 78.270%; top: 39.063%; width: 9.738%;  }
 
@@ -1459,8 +1459,8 @@ body {
 
 /* hit areas over their art */
 #hud #btn-zoom    { left: 1.599%;  top: 1.432%;  width: 9.738%;  aspect-ratio: 1; }
-#hud #btn-grenade { left: 23.547%; top: 79.167%; width: 9.738%;  aspect-ratio: 1; }
-#hud #btn-melee   { left: 68.097%; top: 79.688%; width: 9.738%;  aspect-ratio: 1; }
+#hud #btn-grenade { left: 23.547%; top: 79.167%; width: min(9.738%, 19vh);  aspect-ratio: 1; }
+#hud #btn-melee   { left: 68.097%; top: 79.688%; width: min(9.738%, 19vh);  aspect-ratio: 1; }
 #hud #btn-weapon  { left: 78.270%; top: 39.063%; width: 9.738%;  aspect-ratio: 1; }
 #hud #btn-jetpack { left: 66.860%; top: 39.063%; width: 9.738%;  aspect-ratio: 1; }
 #hud .joy-zone.move { left: 2.980%; top: 60.026%; width: 19.549%; aspect-ratio: 1; }
