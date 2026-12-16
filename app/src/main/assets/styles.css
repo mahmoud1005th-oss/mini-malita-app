@@ -1054,6 +1054,16 @@ body {
 
 
 
+/* The match clock's face. DSEG7 Classic is a real seven-segment font under the
+   SIL Open Font License, bundled in the app so the digits are correct by
+   construction and nothing is fetched at runtime. */
+@font-face {
+  font-family: 'DSEG7';
+  src: url('DSEG7Classic-Bold.woff2') format('woff2');
+  font-weight: 700;
+  font-display: block;
+}
+
 /* ===== HUD: his reference, matched =====
    Measured off his own screenshot (1376x768) and expressed as fractions of the
    screen, so the proportions hold on a short phone and on a big one. Sizes are
@@ -1168,11 +1178,13 @@ body {
   background: none;
   border: 0;
 }
-#timer-label { display: none; }
-#timer-face {
+#timer-face { display: none !important; }
+#timer-label {
   display: block;
-  height: 7vh;
-  width: auto;
+  font-family: 'DSEG7', ui-monospace, Menlo, monospace;
+  font-size: 6.4vh;
+  line-height: 1.02;
+  letter-spacing: 0.06em;
 }
 #timer-label {
   font-size: 6.2vh;
