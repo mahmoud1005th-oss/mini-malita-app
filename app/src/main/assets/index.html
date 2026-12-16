@@ -18,34 +18,53 @@
      left and ammo bottom right. Every element is positioned with absolute
      left/right because the page is rtl. -->
 <div id="hud">
+  <!-- أعلى الشمال: التكبير في دايرة، والمستوى مكتوب جواها. -->
+  <button id="btn-zoom" type="button" class="hud-ring" aria-label="تكبير" title="تكبير">
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <circle cx="12" cy="12" r="4.6" fill="none" stroke="currentColor" stroke-width="1.7"/>
+      <path d="M12 2.6v3.2M12 18.2v3.2M2.6 12h3.2M18.2 12h3.2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+    </svg>
+  </button>
+
+  <!-- جنبه: الترس، والصحة فوق، والوقود تحتها في نفس اللوحة. -->
+  <div id="vitals">
+    <svg class="vitals-gear" viewBox="0 0 24 24" aria-hidden="true">
+      <circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="1.7"/>
+      <path d="M12 2.4v3M12 18.6v3M2.4 12h3M18.6 12h3M4.8 4.8l2.1 2.1M17.1 17.1l2.1 2.1M19.2 4.8l-2.1 2.1M6.9 17.1l-2.1 2.1"
+            stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+    </svg>
+    <div class="vitals-bars">
+      <div class="hbar hp"><i id="hp-fill"></i></div>
+      <div class="hbar fuel">
+        <svg class="fuel-ico" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M8 3h6v3H8zM6 6h10v15H6z" fill="none" stroke="currentColor" stroke-width="1.6"/>
+          <path d="M16 10h2.6l1.4 2v7.4a1.6 1.6 0 01-3.2 0V10z" fill="currentColor" opacity=".85"/>
+        </svg>
+        <i id="fuel-fill"></i>
+      </div>
+    </div>
+    <span id="hp-number" dir="ltr">100</span>
+    <i id="armour-fill" hidden></i>
+  </div>
+
+  <div id="timer-plate"><span id="timer-label" dir="ltr">15:00</span></div>
   <div id="team-bar">
-    <div class="team-plate" id="team-mine">
-      <span class="team-name" id="team-name-mine">أزرق</span>
-      <span class="team-kills" id="team-kills-mine">0</span>
-      <canvas id="weapon-sil" width="66" height="24"></canvas>
-    </div>
-    <div id="timer-plate"><span id="timer-label">15:00</span></div>
-    <div class="team-plate" id="team-theirs">
-      <span class="team-kills" id="team-kills-theirs">0</span>
-      <span class="team-name" id="team-name-theirs">أحمر</span>
-    </div>
+    <span class="tname" id="team-name-mine">أزرق</span>
+    <span class="tk" id="team-kills-mine" dir="ltr">0</span>
+    <span class="tsep">·</span>
+    <span class="tk" id="team-kills-theirs" dir="ltr">0</span>
+    <span class="tname" id="team-name-theirs">أحمر</span>
   </div>
   <div id="kill-feed"></div>
 
-  <div id="health-plate">
-    <div class="hp-stack">
-      <div class="vbar"><div id="hp-fill" class="vfill hp"></div></div>
-      <div class="vbar thin"><div id="armour-fill" class="vfill armour"></div></div>
-      <div class="vbar thin"><div id="fuel-fill" class="vfill fuel"></div></div>
-    </div>
-    <span id="hp-number">100</span>
-  </div>
-
   <div id="ammo-plate">
-    <span id="ammo-label">&#8734;</span>
-    <canvas id="ammo-weapon" width="70" height="26"></canvas>
-    <span id="grenade-label" class="grenade-num">&#8734;</span>
+    <canvas id="ammo-weapon" width="96" height="36"></canvas>
+    <span id="ammo-label" dir="ltr">&#8734;</span>
+    <span id="reserve-label" dir="ltr">&#8734;</span>
   </div>
+  <canvas id="weapon-sil" hidden></canvas>
+
+  <div id="rounds-ring" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
 
   <div id="status-text"></div>
 </div>
@@ -99,50 +118,48 @@
 <!-- أذرع التحكم باللمس. كل زرار رسمة بتقول شغله، مش كلمة: السلاح والضربة
      مع بعض، والطيران والقنبلة مع بعض، والطيران في مكانه ما اتحركش. -->
 <div class="controls">
-  <div class="joy-zone" id="joy-move"><div class="joy-stick" id="stick-move"></div></div>
-  <div class="right-side">
-    <div class="button-row">
-      <button id="btn-weapon" type="button" class="ctl" aria-label="بدل السلاح" title="بدل السلاح">
-        <svg viewBox="0 0 32 24" aria-hidden="true">
-          <path d="M2 8h19v3.4H2z"/>
-          <path d="M21 8h8v2.2h-8z" opacity=".65"/>
-          <path d="M8 11.4h4.6V19H8z"/>
-          <path d="M16 11.4l3.4 5.6H16z"/>
-          <path d="M4 5.4h4V8H4z"/>
-        </svg>
-      </button>
-      <button id="btn-zoom" type="button" class="ctl" aria-label="تكبير" title="تكبير">
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <circle cx="10.4" cy="10.4" r="6.6" fill="none" stroke="currentColor" stroke-width="2.2"/>
-          <path d="M15.4 15.4l5.2 5.2" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/>
-        </svg>
-      </button>
-      <button id="btn-melee" type="button" class="ctl" aria-label="ضربة سكينة" title="ضربة">
-        <svg viewBox="0 0 32 24" aria-hidden="true">
-          <path d="M5 19L21 5l4 4L9 23z"/>
-          <path d="M22 4l5-3 2 2-3 5z" opacity=".8"/>
-          <path d="M3 21h7v2.6H3z" opacity=".7"/>
-        </svg>
-      </button>
-    </div>
-    <div class="button-row jet-row">
-      <button id="btn-jetpack" type="button" aria-label="طيران" title="طيران">
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M12 1.5c3.2 4.2 1.2 5.6 2.2 7.6.9-.9 1.7-1.9 1.7-3.6 3 3.6 4.6 6.4 4.6 9.3a8.5 8.5 0 11-17 0c0-3.4 2-6 4.4-8.2 0 2 .9 3 1.9 3.2 1.2-2.7-1.2-4.6 2.2-8.3z"/>
-        </svg>
-      </button>
-      <button id="btn-grenade" type="button" class="ctl" aria-label="قنبلة" title="قنبلة">
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <circle cx="10" cy="15" r="7.4"/>
-          <rect x="7.6" y="6.1" width="5" height="2.6" rx="1.2"/>
-          <path d="M12.4 6.6c2.2-1.4 2.2-3.4 4.2-3.9-0.2 1.6 1.4 1.9 2.6 1.2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
-          <circle cx="19.6" cy="3.4" r="1.9"/>
-          <path d="M20.6 1.6l1.4-1.2" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>
-        </svg>
-      </button>
-    </div>
-    <div class="joy-zone" id="joy-aim"><div class="joy-stick" id="stick-aim"></div></div>
+  <!-- شمال: عصا الحركة، وفي دايرة قاعدتها أربع سهام للشكل بس، الحركة نفسها
+       حرة في أي اتجاه. -->
+  <div class="joy-zone move" id="joy-move">
+    <svg class="joy-arrows" viewBox="0 0 100 100" aria-hidden="true">
+      <path d="M50 7l7 11H43z"/><path d="M50 93l7-11H43z"/>
+      <path d="M7 50l11-7v14z"/><path d="M93 50l-11-7v14z"/>
+    </svg>
+    <div class="joy-stick" id="stick-move"></div>
   </div>
+  <button id="btn-jetpack" type="button" aria-label="طيران" title="طيران">
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M12 1.5c3.2 4.2 1.2 5.6 2.2 7.6.9-.9 1.7-1.9 1.7-3.6 3 3.6 4.6 6.4 4.6 9.3a8.5 8.5 0 11-17 0c0-3.4 2-6 4.4-8.2 0 2 .9 3 1.9 3.2 1.2-2.7-1.2-4.6 2.2-8.3z"/>
+    </svg>
+  </button>
+
+  <!-- شمال الوسط: القنبلة، والعدد على طرفها. -->
+  <button id="btn-grenade" type="button" class="hud-circle" aria-label="قنبلة" title="قنبلة">
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <circle cx="10" cy="15" r="7.2" fill="currentColor"/>
+      <rect x="7.6" y="6.1" width="5" height="2.6" rx="1.2" fill="currentColor"/>
+      <path d="M12.4 6.6c2.2-1.4 2.2-3.4 4.2-3.9-.2 1.6 1.4 1.9 2.6 1.2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+      <circle cx="19.6" cy="3.4" r="1.9" fill="currentColor"/>
+    </svg>
+    <span id="grenade-label" class="badge" dir="ltr">&#8734;</span>
+  </button>
+
+  <!-- يمين الوسط: الضربة، وقبضة في دايرة. -->
+  <button id="btn-melee" type="button" class="hud-circle" aria-label="ضربة" title="ضربة">
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M6 10.5V6.2a1.5 1.5 0 013 0v3.6M9 9.6V5.1a1.5 1.5 0 013 0v4.5M12 9.6V5.6a1.5 1.5 0 013 0v4M15 10V7.4a1.5 1.5 0 013 0v6.2c0 4-2.7 7-6.4 7S5 18 5 14.2v-3.4a1.4 1.4 0 012.8 0v1.4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/>
+    </svg>
+  </button>
+
+  <button id="btn-weapon" type="button" class="hud-circle swap" aria-label="بدل السلاح" title="بدل السلاح">
+    <svg viewBox="0 0 32 24" aria-hidden="true">
+      <path d="M2 8h19v3.4H2z"/><path d="M21 8h8v2.2h-8z" opacity=".65"/>
+      <path d="M8 11.4h4.6V19H8z"/><path d="M16 11.4l3.4 5.6H16z"/><path d="M4 5.4h4V8H4z"/>
+    </svg>
+  </button>
+
+  <!-- يمين: زرار النار الكبير. الدوس بيضرب، والسحب بيوجه، زي العصا. -->
+  <div class="joy-zone fire" id="joy-aim"><div class="joy-stick" id="stick-aim"></div></div>
 </div>
 
 <!-- تلميح الاتجاه في الوضع الطولي -->
