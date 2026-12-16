@@ -1075,7 +1075,7 @@ body {
 #hud button { pointer-events: auto; }
 
 /* not in his reference */
-#team-bar, #score-btn, #kill-feed, #status-text { display: none !important; }
+#team-bar, #score-btn, #kill-feed, #status-text, #weapon-sil { display: none !important; }
 
 /* --- zoom ring, top left, with the four ticks across it --- */
 #btn-zoom.hud-ring {
@@ -1200,7 +1200,7 @@ body {
   display: block;
   direction: ltr;
 }
-#ammo-weapon { position: absolute; left: 50%; top: 1.5vh; transform: translateX(-50%); width: 17vh; height: 7vh; }
+#ammo-weapon { position: absolute; left: 50%; top: 1.2vh; transform: translateX(-50%); width: 24vh; height: 10vh; }
 #ammo-label, #reserve-label {
   position: absolute;
   bottom: 1.5vh;
