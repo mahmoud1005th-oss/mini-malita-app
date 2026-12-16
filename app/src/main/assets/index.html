@@ -7,35 +7,136 @@
 <meta name="mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <title>Mini Malita - المرحلة 1</title>
-<link rel="stylesheet" href="styles.css?v=41" />
+<link rel="stylesheet" href="styles.css?v=42" />
 </head>
 <body>
 
 <canvas id="gameCanvas"></canvas>
 
-<!-- HUD: his own screenshot, cut into slices. The chrome is his art; only the
-     live values (health, fuel, clock, zoom level, grenade count) are drawn. -->
+<!-- HUD: every mark below is drawn by our own code to geometry measured off
+     his reference screen. No image on this screen comes from that screenshot. -->
 <div id="hud">
-  <img class="sl" id="sl-zoom" src="zoom.png" alt="" />
+  <!-- zoom ring: two circles and four ticks -->
+  <svg class="art" id="art-zoom" viewBox="0 0 134 134" aria-hidden="true">
+    <g fill="none" stroke="#acacae" stroke-width="7">
+      <circle cx="67" cy="67" r="58"/>
+      <circle cx="67" cy="67" r="32.5"/>
+      <path d="M67 12v19M67 103v19M12 67h19M103 67h19" stroke-width="6" stroke-linecap="round"/>
+    </g>
+  </svg>
+
+  <!-- vitals panel: frame, gear, fuel pump, the two bar frames -->
+  <svg class="art" id="art-vitals" viewBox="0 0 341 110" aria-hidden="true">
+    <rect x="4" y="4" width="333" height="102" rx="9" fill="none" stroke="#e6e6e6" stroke-width="7"/>
+    <g stroke="#e6e6e6" fill="none" stroke-width="3">
+      <rect x="76.5" y="25.5" width="237" height="17" rx="3"/>
+      <rect x="73.5" y="67.5" width="241" height="17" rx="3"/>
+    </g>
+    <g fill="#dcdcdc" transform="translate(38.5 33)">
+      <circle r="10.5"/>
+      <g>
+        <rect x="-2.6" y="-15" width="5.2" height="6" rx="1"/>
+        <rect x="-2.6" y="-15" width="5.2" height="6" rx="1" transform="rotate(45)"/>
+        <rect x="-2.6" y="-15" width="5.2" height="6" rx="1" transform="rotate(90)"/>
+        <rect x="-2.6" y="-15" width="5.2" height="6" rx="1" transform="rotate(135)"/>
+        <rect x="-2.6" y="-15" width="5.2" height="6" rx="1" transform="rotate(180)"/>
+        <rect x="-2.6" y="-15" width="5.2" height="6" rx="1" transform="rotate(225)"/>
+        <rect x="-2.6" y="-15" width="5.2" height="6" rx="1" transform="rotate(270)"/>
+        <rect x="-2.6" y="-15" width="5.2" height="6" rx="1" transform="rotate(315)"/>
+      </g>
+      <circle r="4.4" fill="#1b1b1b"/>
+    </g>
+    <g transform="translate(18 58)" fill="none" stroke="#4a86c8" stroke-width="3" stroke-linejoin="round">
+      <rect x="1.5" y="1.5" width="22" height="32" rx="2.5"/>
+      <rect x="6" y="5" width="13" height="9" rx="1.5" fill="#4a86c8" stroke="none"/>
+      <path d="M24 9h6.5l4 4.5v14a2.6 2.6 0 0 1-5.2 0v-9"/>
+      <path d="M4 12h17" stroke-width="2"/>
+    </g>
+  </svg>
+
   <div id="vitals-fill"><div class="track" id="hp-track"><i id="hp-fill"></i></div><div class="track" id="fuel-track"><i id="fuel-fill"></i></div></div>
-  <img class="sl" id="sl-vitals" src="vitals.png" alt="" />
-  <img class="sl" id="sl-fuel" src="fuel.png" alt="" />
-  <img class="sl" id="sl-gear" src="gear.png" alt="" />
-  <img class="sl" id="sl-weapon" src="weapon.png" alt="" />
-  <!-- the gun slot: a per-weapon image fills this rect, so a different gun
-       draws a different shape later. The pistol is the one that exists. -->
-  <img class="sl" id="wpn-icon" src="pistol.png" alt="" />
+
+  <!-- weapon panel: beveled frame and the gun slot -->
+  <svg class="art" id="art-weapon" viewBox="0 0 308 114" aria-hidden="true">
+    <path d="M4 4h300v106H63L4 51z" fill="none" stroke="#ececec" stroke-width="7" stroke-linejoin="round"/>
+    <g id="wpn-icon" fill="#b0b0b2">
+      <path d="M118 30h6l2-3h44l3 3h6v6l-4 3h-14l-2 3h-10l-3 4-2 12h-9l1-16h-9l-3 3h-7l-1-9z"/>
+      <path d="M141 42h11v4h-11z"/>
+      <path d="M177 36h9v3h-9z"/>
+    </g>
+  </svg>
+
   <span id="ammo-label" dir="ltr">&#8734;</span>
   <span id="reserve-label" dir="ltr">&#8734;</span>
-  <img class="sl" id="sl-rounds" src="rounds.png" alt="" />
+
+  <!-- rounds ring: ring, inner face and four rounds -->
+  <svg class="art" id="art-rounds" viewBox="0 0 148 149" aria-hidden="true">
+    <circle cx="74" cy="74.5" r="70.5" fill="#474747" stroke="#7f7f7f" stroke-width="7"/>
+    <g fill="#bfbfbd">
+      <path d="M46 46c0-3 2.5-5 6-5s6 2 6 5v14h-12z"/>
+      <path d="M64 46c0-3 2.5-5 6-5s6 2 6 5v14h-12z"/>
+      <path d="M82 46c0-3 2.5-5 6-5s6 2 6 5v14h-12z"/>
+      <path d="M100 46c0-3 2.5-5 6-5s6 2 6 5v14h-12z"/>
+      <rect x="46" y="60" width="12" height="44" rx="1.5"/>
+      <rect x="64" y="60" width="12" height="44" rx="1.5"/>
+      <rect x="82" y="60" width="12" height="44" rx="1.5"/>
+      <rect x="100" y="60" width="12" height="44" rx="1.5"/>
+    </g>
+  </svg>
+
   <span id="timer-label" dir="ltr" hidden>15:00</span>
   <canvas id="clock-face" aria-hidden="true"></canvas>
-  <img class="sl" id="sl-move" src="move.png" alt="" />
-  <img class="sl" id="sl-fire" src="fire.png" alt="" />
-  <img class="sl" id="sl-grenade" src="grenade.png" alt="" />
-  <img class="sl" id="sl-melee" src="melee.png" alt="" />
-  <img class="sl" id="sl-thrust" src="thrust.png" alt="" />
-  <img class="sl" id="sl-swap" src="swap.png" alt="" />
+
+  <!-- movement pad: base ring, pad, knob and four arrows -->
+  <svg class="art" id="art-move" viewBox="0 0 269 270" aria-hidden="true">
+    <circle cx="134.5" cy="135" r="126.5" fill="#24445d" stroke="#6789af" stroke-width="7"/>
+    <circle cx="134.5" cy="135" r="59" fill="#2d5a80" stroke="#5f8dbe" stroke-width="3"/>
+    <g fill="#7ea6d2">
+      <path d="M134.5 30l13 21h-26z"/>
+      <path d="M134.5 240l13-21h-26z"/>
+      <path d="M29.5 135l21-13v26z"/>
+      <path d="M239.5 135l-21-13v26z"/>
+    </g>
+  </svg>
+
+  <!-- fire: outer ring, dark face and the bright centre -->
+  <svg class="art" id="art-fire" viewBox="0 0 268 268" aria-hidden="true">
+    <circle cx="133" cy="134" r="121" fill="#4d1715" stroke="#a64242" stroke-width="12"/>
+    <circle cx="133" cy="134" r="58" fill="#9a1f18"/>
+  </svg>
+
+  <!-- grenade and melee buttons -->
+  <svg class="art" id="art-grenade" viewBox="0 0 134 134" aria-hidden="true">
+    <circle cx="67" cy="67" r="63" fill="none" stroke="#707070" stroke-width="8"/>
+    <g fill="#dcdcdc">
+      <ellipse cx="63" cy="74" rx="19" ry="21"/>
+      <rect x="55" y="48" width="16" height="9" rx="3"/>
+      <rect x="61" y="42" width="6" height="7" rx="2"/>
+      <path d="M74 50c7-3 9-8 14-7-2 4 2 5 5 3" fill="none" stroke="#dcdcdc" stroke-width="4" stroke-linecap="round"/>
+      <circle cx="94" cy="44" r="4.5"/>
+    </g>
+  </svg>
+
+  <svg class="art" id="art-melee" viewBox="0 0 134 134" aria-hidden="true">
+    <circle cx="67" cy="67" r="63" fill="none" stroke="#707070" stroke-width="8"/>
+    <path d="M49 62V52a5 5 0 0 1 10 0v10h3V48a5 5 0 0 1 10 0v14h3V52a5 5 0 0 1 10 0v20c0 12-8 20-19 20s-18-8-18-19v-6a4.6 4.6 0 0 1 9 0v3z" fill="#dcdcdc"/>
+  </svg>
+
+  <!-- thrust and swap: our own, same ring, our glyph -->
+  <svg class="art" id="art-thrust" viewBox="0 0 134 134" aria-hidden="true">
+    <circle cx="67" cy="67" r="63" fill="none" stroke="#707070" stroke-width="8"/>
+    <path d="M67 96V50M47 68l20-22 20 22" fill="none" stroke="#dcdcdc" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+  </svg>
+  <svg class="art" id="art-swap" viewBox="0 0 134 134" aria-hidden="true">
+    <circle cx="67" cy="67" r="63" fill="none" stroke="#707070" stroke-width="8"/>
+    <g fill="none" stroke="#dcdcdc" stroke-width="9" stroke-linecap="round">
+      <path d="M45 52a28 28 0 0 1 44-6"/>
+      <path d="M89 82a28 28 0 0 1-44 6"/>
+    </g>
+    <path d="M89 30l2 18-18-2z" fill="#dcdcdc"/>
+    <path d="M45 104l-2-18 18 2z" fill="#dcdcdc"/>
+  </svg>
+
   <span id="grenade-label" dir="ltr">&#8734;</span>
   <div id="kill-feed"></div>
   <div id="status-text"></div>
@@ -45,7 +146,7 @@
   <span id="hp-number" hidden></span>
   <i id="armour-fill" hidden></i>
 
-  <!-- hit areas: transparent, exactly over their slice -->
+  <!-- hit areas: transparent, exactly over their art -->
   <button id="btn-zoom" type="button" aria-label="تكبير" title="تكبير"><span id="zoom-tag" dir="ltr">1x</span></button>
   <button id="btn-grenade" type="button" aria-label="قنبلة" title="قنبلة"></button>
   <button id="btn-melee" type="button" aria-label="ضربة" title="ضربة"></button>
@@ -166,8 +267,8 @@
   // refresh can catch one module missing. Retry once with a fresh query string
   // before giving up, and say so instead of leaving a white screen.
   const boot = document.getElementById('boot-error');
-  import('./src/main.js?v=41')
-    .catch(() => import('./src/main.js?v=41&r=' + Date.now()))
+  import('./src/main.js?v=42')
+    .catch(() => import('./src/main.js?v=42&r=' + Date.now()))
     .catch(() => { if (boot) boot.style.display = 'grid'; });
 </script>
 </body>
