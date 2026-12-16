@@ -1362,6 +1362,7 @@ body {
 #sl-vitals  { left: 11.483%; top: 1.302%;  width: 25.727%; z-index: 3; }
 #sl-weapon  { left: 52.907%; top: 1.302%;  width: 23.547%; z-index: 3; }
 #sl-rounds  { left: 86.919%; top: 1.953%;  width: 11.337%; }
+#wpn-icon   { left: 61.919%; top: 5.208%;  width: 5.523%; z-index: 4; }
 #sl-move    { left: 2.616%;  top: 57.682%; width: 20.349%; }
 #sl-fire    { left: 77.180%; top: 59.245%; width: 21.512%; }
 #sl-grenade { left: 23.256%; top: 79.167%; width: 10.320%; }
@@ -1388,7 +1389,7 @@ body {
   font-family: 'DSEG7', ui-monospace, Menlo, monospace;
   font-size: 4.77vh; line-height: 1; letter-spacing: 0.19em;
   color: #dfe7f2; text-shadow: none;
-  -webkit-text-stroke: 0.15vh #dfe7f2;
+  -webkit-text-stroke: 0.18vh #dfe7f2;
 }
 #hud #ammo-label, #hud #reserve-label {
   position: absolute; z-index: 4; bottom: auto; top: 10.6%;
