@@ -5,12 +5,12 @@
 // timer here is in seconds and driven by the fixed step, so nothing keeps
 // counting while the game is paused.
 
-import { BOTS, SOLDIER, RULES } from './config.js?v=34';
-import { createSoldier, stepSoldier } from './physics.js?v=34';
-import { lineBlocked } from './collision.js?v=34';
-import { WEAPONS, spawnBullet, muzzlePoint } from './weapons.js?v=34';
-import * as Art from './art.js?v=34';
-import * as Sprites from './sprites.js?v=34';
+import { BOTS, SOLDIER, RULES } from './config.js?v=35';
+import { createSoldier, stepSoldier } from './physics.js?v=35';
+import { lineBlocked } from './collision.js?v=35';
+import { WEAPONS, spawnBullet, muzzlePoint } from './weapons.js?v=35';
+import * as Art from './art.js?v=35';
+import * as Sprites from './sprites.js?v=35';
 
 // Spawn points in the stage-1 test arena. Used only when a map supplies none.
 const SPAWNS = [
@@ -191,6 +191,39 @@ export function clear(world) {
   world.bots = [];
 }
 
+// The nearest piece of rock a bot can stand behind so the enemy's line does
+// not reach it. Returns the spot to stand on, or null when nothing within reach
+// blocks the shot: on open floor there is nowhere to hide and the bot fights.
+function findCover(bot, world, ex, ey) {
+  const solids = world.solids || [];
+  const cx = bot.x + bot.w / 2;
+  const cy = bot.y + bot.h / 2;
+  let best = null;
+  let bestD = Infinity;
+  for (const s of solids) {
+    if (s.w < 40 || s.h < 40) continue;
+    const d = Math.hypot(s.x + s.w / 2 - cx, s.y + s.h / 2 - cy);
+    if (d > 420 || d >= bestD) continue;
+    const left = { x: s.x - SOLDIER.width - 4, y: s.y + s.h - SOLDIER.height };
+    const right = { x: s.x + s.w + 4, y: s.y + s.h - SOLDIER.height };
+    const lc = left.x + SOLDIER.width / 2;
+    const rc = right.x + SOLDIER.width / 2;
+    const spot = Math.abs(lc - ex) > Math.abs(rc - ex) ? left : right;
+    const sx = spot.x + SOLDIER.width / 2;
+    const sy = spot.y + SOLDIER.height / 2;
+    // The rock has to actually sit between the two of them.
+    if (!lineBlocked(sx, sy, ex, ey, solids)) continue;
+    let inRock = false;
+    for (const r of solids) {
+      if (sx + 14 > r.x && sx - 14 < r.x + r.w && sy + 20 > r.y && sy - 20 < r.y + r.h) { inRock = true; break; }
+    }
+    if (inRock) continue;
+    best = spot;
+    bestD = d;
+  }
+  return best;
+}
+
 // The platform this bot is standing on, found from its feet.
 function groundUnder(bot, solids) {
   const cx = bot.x + bot.w / 2;
@@ -205,6 +238,22 @@ export function update(world, dt) {
   const player = world.player;
   const bots = world.bots || [];
 
+  // He is the target. While he is alive, the two enemy bots nearest to him go
+  // for him and nobody else; the third keeps fighting his team-mates, so the
+  // battle closes in around him instead of being a private war in a corner.
+  // Two, not three: three firing at once kills him before he lands, and that
+  // reads as unfair rather than as a fight.
+  const playerAlive = !!(player && !player.dead && player.hp > 0);
+  const px = playerAlive ? player.x + player.w / 2 : 0;
+  const py = playerAlive ? player.y + player.h / 2 : 0;
+  const hunters = new Set();
+  if (playerAlive) {
+    const enemies = bots
+      .filter((b) => b && !b.dead && b.hp > 0 && b.team !== world.playerTeam)
+      .sort((a, b) => Math.hypot(a.x - px, a.y - py) - Math.hypot(b.x - px, b.y - py));
+    for (const b of enemies.slice(0, 2)) hunters.add(b);
+  }
+
   for (let i = 0; i < bots.length; i++) {
     const bot = bots[i];
 
@@ -216,24 +265,38 @@ export function update(world, dt) {
       continue;
     }
 
-    // Nearest enemy. The player counts when he is on the other colour, and so
-    // does every bot on the other colour: same colour never shoots same colour.
+    // Who this bot goes for. Same colour never shoots same colour, so only the
+    // other team is a candidate. A hunter takes the player whatever the
+    // distance. Everyone else takes the nearest enemy, except that an ally
+    // weighs an enemy by how close it is to the player, so a team-mate fights
+    // where the player is instead of on the far side of the map.
     let target = null;
     let tx = 0;
     let ty = 0;
     let dist = Infinity;
-    if (!player.dead && world.playerTeam !== bot.team) {
-      tx = player.x + player.w / 2;
-      ty = player.y + player.h / 2;
-      dist = Math.hypot(tx - bot.x, ty - bot.y);
-      target = player;
+    const playerIsEnemy = playerAlive && world.playerTeam !== bot.team;
+    const ally = bot.team === world.playerTeam;
+    const hunts = playerIsEnemy && hunters.has(bot);
+    let bestScore = Infinity;
+    const consider = (obj, cx, cy, weighted) => {
+      const dTrue = Math.hypot(cx - bot.x, cy - bot.y);
+      const score = (weighted && playerAlive)
+        ? Math.hypot(cx - px, cy - py) * 0.75 + dTrue * 0.25
+        : dTrue;
+      if (score < bestScore) { bestScore = score; target = obj; tx = cx; ty = cy; dist = dTrue; }
+    };
+    if (playerIsEnemy) {
+      if (hunts) {
+        target = player; tx = px; ty = py;
+        dist = Math.hypot(px - bot.x, py - bot.y);
+        bestScore = -1; // nobody else can win the pick
+      } else {
+        consider(player, px, py, false);
+      }
     }
     for (const other of bots) {
       if (other === bot || other.dead || other.hp <= 0 || other.team === bot.team) continue;
-      const ox = other.x + other.w / 2;
-      const oy = other.y + other.h / 2;
-      const od = Math.hypot(ox - bot.x, oy - bot.y);
-      if (od < dist) { dist = od; target = other; tx = ox; ty = oy; }
+      consider(other, other.x + other.w / 2, other.y + other.h / 2, ally);
     }
     if (!target) {
       // Nobody to fight: walk the patrol and stay put otherwise.
@@ -271,8 +334,31 @@ export function update(world, dt) {
     // approach and jetpack toward the enemy until it is, and if the bot stops
     // making progress it hops. Pathing stays this simple on purpose - the maps
     // are ledges, so "walk at him and fly over what is in the way" is enough.
+    // Cover. A bot that has just been hit breaks the line of sight instead of
+    // standing in the open and trading shots. Its own damage is the trigger, so
+    // the ones actually being shot at are the ones that take cover.
+    bot.lastHp = bot.lastHp == null ? bot.hp : bot.lastHp;
+    if (bot.hp < bot.lastHp - 0.01) {
+      bot.hitTimer = 1.3;
+      bot.cover = findCover(bot, world, tx, ty);
+    }
+    bot.lastHp = bot.hp;
+    if (bot.hitTimer > 0) bot.hitTimer = Math.max(0, bot.hitTimer - dt);
+    const hiding = bot.hitTimer > 0 && !!bot.cover;
+
     const holdRange = Math.min(sight, 460);
     const inRange = dist <= holdRange;
+
+    // Where the bot walks, which is not always where it aims: an ally far from
+    // the player comes back to him, and a bot under fire goes to cover first.
+    let mx = tx;
+    let my = ty;
+    if (ally && playerAlive && !(inRange && clearLine)) {
+      const dp = Math.hypot(px - (bot.x + bot.w / 2), py - (bot.y + bot.h / 2));
+      if (dp > 700) { mx = px; my = py; }
+    }
+    const dxm = mx - bot.x;
+    const dymT = my - (bot.y + bot.h / 2);
 
     // Height matters more than distance: a bot only climbs while the enemy is
     // above it. Climbing whenever the line was blocked pinned both bots to the
@@ -282,7 +368,13 @@ export function update(world, dt) {
     // The enemy is below: drop in on him the way a player would. Walk to the
     // edge of this ledge that is nearer to him and step off; gravity does the
     // rest, and while falling the bot steers instead of climbing.
-    if (dyT > 90) {
+    if (hiding) {
+      // Into cover: get to the spot behind the rock and wait out the reload.
+      const cdx = bot.cover.x - bot.x;
+      const cdy = bot.cover.y - (bot.y + bot.h / 2);
+      input.moveX = Math.abs(cdx) > 14 ? Math.sign(cdx) : 0;
+      input.thrust = cdy < -40 ? 1 : 0;
+    } else if (dyT > 90) {
       if (bot.onGround) {
         const ledge = groundUnder(bot, world.solids);
         if (ledge) {
@@ -307,9 +399,19 @@ export function update(world, dt) {
     } else {
       // Approach: walk at the enemy, climb only when he is above, and hop when
       // standing on something that is in the way.
-      input.moveX = Math.sign(dx);
-      input.thrust = dyT < -70 ? 1 : 0;
+      input.moveX = Math.sign(dxm);
+      input.thrust = dymT < -70 ? 1 : 0;
       if (!clearLine && bot.onGround) input.thrust = 1;
+      // A hunter crossing open ground flies part of the way. Walking two
+      // thousand pixels means the player never meets him, which is the
+      // complaint this build answers; the pulse is bounded so a bot cannot pin
+      // itself to the ceiling the way an earlier build did.
+      bot.pulseTimer = (bot.pulseTimer || 0) - dt;
+      if (hunts && dist > 620 && bot.pulseTimer <= 0) {
+        bot.pulseTimer = 1.1 + Math.random() * 0.9;
+        bot.flyT = 0.32;
+      }
+      if (bot.flyT > 0) { bot.flyT -= dt; input.thrust = 1; }
     }
 
     // Stuck detector: if the bot has not moved for a moment while approaching,
@@ -348,7 +450,7 @@ export function update(world, dt) {
     } else {
       bot.targetTimer = 0;
     }
-    if (!target.dead && !guarded && inRange && bot.targetTimer >= bot.reaction && bot.fireTimer <= 0) {
+    if (!hiding && !target.dead && !guarded && inRange && bot.targetTimer >= bot.reaction && bot.fireTimer <= 0) {
       if (clearLine) {
         const m = muzzlePoint(bot);
         spawnBullet(world, m.x, m.y, m.angle + bot.aimJitter, bot.weapon, 'bot', bot.name, bot.team);

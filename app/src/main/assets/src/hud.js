@@ -3,8 +3,8 @@
 // positioned in the stylesheet, never by document order, because the page is
 // rtl.
 
-import { RULES } from './config.js?v=34';
-import { currentWeapon } from './weapons.js?v=34';
+import { RULES } from './config.js?v=35';
+import { currentWeapon } from './weapons.js?v=35';
 
 const INF = '\u221e'; // infinite ammo and grenades are his rules
 
