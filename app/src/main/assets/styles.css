@@ -1350,3 +1350,80 @@ body {
 #btn-melee { right: 23.5vw; left: auto; bottom: 9.2vh; }
 #btn-weapon.swap { right: 23.5vw; left: auto; bottom: 25vh; width: 11vh; height: 11vh; }
 #btn-weapon.swap svg { width: 6vh; height: 6vh; }
+
+/* =====================================================================
+   SLICE HUD — the chrome is his own screenshot, cut to PNGs.
+   Every position below is a fraction of the viewport, so the same file
+   holds at 568x320, 915x412 and 1024x600. Only the live values are drawn:
+   health fill, fuel fill, clock digits, zoom level, grenade count.
+   ===================================================================== */
+#hud img.sl { position: absolute; height: auto; pointer-events: none; z-index: 1; display: block; }
+#sl-zoom    { left: 1.599%;  top: 1.432%;  width: 9.738%;  }
+#sl-vitals  { left: 11.483%; top: 1.302%;  width: 25.727%; z-index: 3; }
+#sl-weapon  { left: 52.907%; top: 1.302%;  width: 23.547%; z-index: 3; }
+#sl-rounds  { left: 86.919%; top: 1.953%;  width: 11.337%; }
+#sl-move    { left: 2.616%;  top: 57.682%; width: 20.349%; }
+#sl-fire    { left: 77.180%; top: 59.245%; width: 21.512%; }
+#sl-grenade { left: 23.256%; top: 79.167%; width: 10.320%; }
+#sl-melee   { left: 67.878%; top: 79.688%; width: 9.738%;  }
+#sl-thrust  { left: 79.000%; top: 40.000%; width: 9.738%;  }
+#sl-swap    { left: 67.878%; top: 40.000%; width: 9.738%;  }
+
+/* health and fuel sit under the vitals frame, in his two bar outlines */
+#vitals-fill {
+  position: absolute; left: 11.483%; top: 1.302%; width: 25.727%;
+  aspect-ratio: 354 / 124; z-index: 2;
+}
+#vitals-fill .track { position: absolute; overflow: hidden; border-radius: 0.25vh; }
+#hud #hp-track   { left: 22.88%; top: 25.0%;  width: 67.8%; height: 16.13%; }
+#hud #fuel-track { left: 22.03%; top: 58.87%; width: 67.8%; height: 16.13%; }
+#hud #hp-fill, #hud #fuel-fill { display: block; height: 100%; width: 100%; border-radius: 0.25vh; }
+#hud #vitals-fill #hp-fill   { background: #d6227d; }
+#hud #vitals-fill #fuel-fill { background: #237ad9; }
+
+/* live values */
+#hud #timer-label {
+  position: absolute; left: 39.68%; top: 3.125%; width: 11.119%;
+  z-index: 4; display: block; text-align: center;
+  font-family: 'DSEG7', ui-monospace, Menlo, monospace;
+  font-size: 4.77vh; line-height: 1; letter-spacing: 0.19em;
+  color: #dfe7f2; text-shadow: none;
+  -webkit-text-stroke: 0.15vh #dfe7f2;
+}
+#hud #ammo-label, #hud #reserve-label {
+  position: absolute; z-index: 4; bottom: auto; top: 10.6%;
+  font-family: 'DSEG7', ui-monospace, Menlo, monospace;
+  font-size: 5.2vh; line-height: 1; color: #dfe7f2;
+}
+#hud #ammo-label    { left: 58.2%; right: auto; }
+#hud #reserve-label { left: 69.4%; right: auto; }
+#hud #grenade-label {
+  position: absolute; left: 30.1%; top: 91.6%; z-index: 4;
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-size: 3.1vh; font-weight: 700; line-height: 1; color: #eef3fa;
+}
+
+/* hit areas: transparent, exactly over their slice */
+#hud #btn-zoom, #hud #btn-grenade, #hud #btn-melee, #hud #btn-weapon, #hud #btn-jetpack {
+  position: absolute; padding: 0; margin: 0; border: 0; background: none;
+  box-shadow: none; border-radius: 50%; z-index: 6; pointer-events: auto;
+  -webkit-tap-highlight-color: transparent;
+}
+#hud #btn-zoom    { left: 1.599%;  top: 1.432%;  width: 9.738%;  aspect-ratio: 1; }
+#hud #btn-grenade { left: 23.256%; top: 79.167%; width: 10.320%; aspect-ratio: 1; }
+#hud #btn-melee   { left: 67.878%; top: 79.688%; width: 9.738%;  aspect-ratio: 1; }
+#hud #btn-weapon  { left: 67.878%; top: 40.000%; width: 9.738%;  aspect-ratio: 1; }
+#hud #btn-jetpack { left: 79.000%; top: 40.000%; width: 9.738%;  aspect-ratio: 1; }
+#hud #btn-zoom:active, #hud #btn-grenade:active, #hud #btn-melee:active,
+#hud #btn-weapon:active, #hud #btn-jetpack:active { background: rgba(255,255,255,0.10); }
+#hud #zoom-tag {
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-size: 2.6vh; font-weight: 700; color: #eef3fa; inset-inline-end: auto; bottom: auto;
+}
+
+/* touch zones over his pad and his fire disc; his art already has the knob */
+#hud .joy-zone { background: none !important; border: 0 !important; box-shadow: none !important; }
+#hud .joy-zone.move { position: absolute; left: 2.616%; top: 57.682%; width: 20.349%; aspect-ratio: 1; border-radius: 50%; z-index: 5; }
+#hud .joy-zone.fire { position: absolute; left: 77.180%; top: 59.245%; width: 21.512%; aspect-ratio: 1; border-radius: 50%; z-index: 5; }
+#hud .joy-zone .joy-stick { display: none; }

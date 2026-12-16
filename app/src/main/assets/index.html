@@ -7,65 +7,46 @@
 <meta name="mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <title>Mini Malita - المرحلة 1</title>
-<link rel="stylesheet" href="styles.css?v=33" />
+<link rel="stylesheet" href="styles.css?v=40" />
 </head>
 <body>
 
 <canvas id="gameCanvas"></canvas>
 
-<!-- HUD: the real Mini Militia layout. Team bars across the top with the round
-     timer between them, the kill feed stacked under the bars, health bottom
-     left and ammo bottom right. Every element is positioned with absolute
-     left/right because the page is rtl. -->
+<!-- HUD: his own screenshot, cut into slices. The chrome is his art; only the
+     live values (health, fuel, clock, zoom level, grenade count) are drawn. -->
 <div id="hud">
-  <!-- أعلى الشمال: التكبير في دايرة، والمستوى مكتوب جواها. -->
-  <button id="btn-zoom" type="button" class="hud-ring" aria-label="تكبير" title="تكبير">
-    <svg viewBox="0 0 24 24" aria-hidden="true">
-      <circle cx="12" cy="12" r="4.6" fill="none" stroke="currentColor" stroke-width="1.7"/>
-      <path d="M12 2.6v3.2M12 18.2v3.2M2.6 12h3.2M18.2 12h3.2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
-    </svg>
-  </button>
-
-  <!-- جنبه: الترس، والصحة فوق، والوقود تحتها في نفس اللوحة. -->
-  <div id="vitals">
-    <svg class="vitals-gear" viewBox="0 0 24 24" aria-hidden="true">
-      <path d="M12 8.6a3.4 3.4 0 100 6.8 3.4 3.4 0 000-6.8zm9 4.9v-3l-2.4-.4a7.2 7.2 0 00-.8-1.9l1.4-2-2.1-2.1-2 1.4a7.2 7.2 0 00-1.9-.8L12.8 2h-3l-.4 2.4a7.2 7.2 0 00-1.9.8l-2-1.4L3.4 5.9l1.4 2a7.2 7.2 0 00-.8 1.9L1.6 10.5v3l2.4.4c.2.7.4 1.3.8 1.9l-1.4 2 2.1 2.1 2-1.4c.6.3 1.2.6 1.9.8l.4 2.4h3l.4-2.4c.7-.2 1.3-.4 1.9-.8l2 1.4 2.1-2.1-1.4-2c.3-.6.6-1.2.8-1.9l2.4-.4z" fill="currentColor"/>
-    </svg>
-    <svg class="fuel-ico" viewBox="0 0 24 24" aria-hidden="true">
-      <path d="M7 4h7v3H7zM5 7h11v14H5z" fill="none" stroke="currentColor" stroke-width="1.8"/>
-      <path d="M16 11h2.4l1.3 1.9v6.6a1.5 1.5 0 01-3 0V11z" fill="currentColor" opacity=".9"/>
-    </svg>
-    <div class="vitals-bars">
-      <div class="hbar hp"><i id="hp-fill"></i></div>
-      <div class="hbar fuel"><i id="fuel-fill"></i></div>
-    </div>
-    <span id="hp-number" dir="ltr">100</span>
-    <i id="armour-fill" hidden></i>
-  </div>
-
-  <div id="timer-plate">
-    <span id="timer-label" dir="ltr">15:00</span>
-    <canvas id="timer-face" dir="ltr"></canvas>
-  </div>
-  <div id="team-bar">
-    <span class="tname" id="team-name-mine">أزرق</span>
-    <span class="tk" id="team-kills-mine" dir="ltr">0</span>
-    <span class="tsep">·</span>
-    <span class="tk" id="team-kills-theirs" dir="ltr">0</span>
-    <span class="tname" id="team-name-theirs">أحمر</span>
-  </div>
+  <img class="sl" id="sl-zoom" src="zoom.png" alt="" />
+  <div id="vitals-fill"><div class="track" id="hp-track"><i id="hp-fill"></i></div><div class="track" id="fuel-track"><i id="fuel-fill"></i></div></div>
+  <img class="sl" id="sl-vitals" src="vitals.png" alt="" />
+  <img class="sl" id="sl-weapon" src="weapon.png" alt="" />
+  <span id="ammo-label" dir="ltr">&#8734;</span>
+  <span id="reserve-label" dir="ltr">&#8734;</span>
+  <img class="sl" id="sl-rounds" src="rounds.png" alt="" />
+  <span id="timer-label" dir="ltr">15:00</span>
+  <img class="sl" id="sl-move" src="move.png" alt="" />
+  <img class="sl" id="sl-fire" src="fire.png" alt="" />
+  <img class="sl" id="sl-grenade" src="grenade.png" alt="" />
+  <img class="sl" id="sl-melee" src="melee.png" alt="" />
+  <img class="sl" id="sl-thrust" src="thrust.png" alt="" />
+  <img class="sl" id="sl-swap" src="swap.png" alt="" />
+  <span id="grenade-label" dir="ltr">&#8734;</span>
   <div id="kill-feed"></div>
-
-  <div id="ammo-plate">
-    <canvas id="ammo-weapon" width="96" height="36"></canvas>
-    <span id="ammo-label" dir="ltr">&#8734;</span>
-    <span id="reserve-label" dir="ltr">&#8734;</span>
-  </div>
-  <canvas id="weapon-sil" hidden></canvas>
-
-  <div id="rounds-ring" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
-
   <div id="status-text"></div>
+  <canvas id="timer-face" hidden></canvas>
+  <canvas id="ammo-weapon" hidden></canvas>
+  <canvas id="weapon-sil" hidden></canvas>
+  <span id="hp-number" hidden></span>
+  <i id="armour-fill" hidden></i>
+
+  <!-- hit areas: transparent, exactly over their slice -->
+  <button id="btn-zoom" type="button" aria-label="تكبير" title="تكبير"><span id="zoom-tag" dir="ltr">1x</span></button>
+  <button id="btn-grenade" type="button" aria-label="قنبلة" title="قنبلة"></button>
+  <button id="btn-melee" type="button" aria-label="ضربة" title="ضربة"></button>
+  <button id="btn-weapon" type="button" class="swap" aria-label="بدل السلاح" title="بدل السلاح"></button>
+  <button id="btn-jetpack" type="button" aria-label="طيران" title="طيران"></button>
+  <div class="joy-zone move" id="joy-move"><div class="joy-stick" id="stick-move"></div></div>
+  <div class="joy-zone fire" id="joy-aim"><div class="joy-stick" id="stick-aim"></div></div>
 </div>
 
 <div id="banner"></div>
@@ -112,53 +93,6 @@
     <button id="join-cancel" type="button">إغلاق</button>
   </div>
   <div id="join-hint">اكتب نفس الكود عند صاحبك</div>
-</div>
-
-<!-- أذرع التحكم باللمس. كل زرار رسمة بتقول شغله، مش كلمة: السلاح والضربة
-     مع بعض، والطيران والقنبلة مع بعض، والطيران في مكانه ما اتحركش. -->
-<div class="controls">
-  <!-- شمال: عصا الحركة، وفي دايرة قاعدتها أربع سهام للشكل بس، الحركة نفسها
-       حرة في أي اتجاه. -->
-  <div class="joy-zone move" id="joy-move">
-    <svg class="joy-arrows" viewBox="0 0 100 100" aria-hidden="true">
-      <path d="M50 7l7 11H43z"/><path d="M50 93l7-11H43z"/>
-      <path d="M7 50l11-7v14z"/><path d="M93 50l-11-7v14z"/>
-    </svg>
-    <div class="joy-stick" id="stick-move"></div>
-  </div>
-  <button id="btn-jetpack" type="button" aria-label="طيران" title="طيران">
-    <svg viewBox="0 0 24 24" aria-hidden="true">
-      <path d="M12 1.5c3.2 4.2 1.2 5.6 2.2 7.6.9-.9 1.7-1.9 1.7-3.6 3 3.6 4.6 6.4 4.6 9.3a8.5 8.5 0 11-17 0c0-3.4 2-6 4.4-8.2 0 2 .9 3 1.9 3.2 1.2-2.7-1.2-4.6 2.2-8.3z"/>
-    </svg>
-  </button>
-
-  <!-- شمال الوسط: القنبلة، والعدد على طرفها. -->
-  <button id="btn-grenade" type="button" class="hud-circle" aria-label="قنبلة" title="قنبلة">
-    <svg viewBox="0 0 24 24" aria-hidden="true">
-      <circle cx="10" cy="15" r="7.2" fill="currentColor"/>
-      <rect x="7.6" y="6.1" width="5" height="2.6" rx="1.2" fill="currentColor"/>
-      <path d="M12.4 6.6c2.2-1.4 2.2-3.4 4.2-3.9-.2 1.6 1.4 1.9 2.6 1.2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
-      <circle cx="19.6" cy="3.4" r="1.9" fill="currentColor"/>
-    </svg>
-    <span id="grenade-label" class="badge" dir="ltr">&#8734;</span>
-  </button>
-
-  <!-- يمين الوسط: الضربة، وقبضة في دايرة. -->
-  <button id="btn-melee" type="button" class="hud-circle" aria-label="ضربة" title="ضربة">
-    <svg viewBox="0 0 24 24" aria-hidden="true">
-      <path d="M6 10.5V6.2a1.5 1.5 0 013 0v3.6M9 9.6V5.1a1.5 1.5 0 013 0v4.5M12 9.6V5.6a1.5 1.5 0 013 0v4M15 10V7.4a1.5 1.5 0 013 0v6.2c0 4-2.7 7-6.4 7S5 18 5 14.2v-3.4a1.4 1.4 0 012.8 0v1.4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/>
-    </svg>
-  </button>
-
-  <button id="btn-weapon" type="button" class="hud-circle swap" aria-label="بدل السلاح" title="بدل السلاح">
-    <svg viewBox="0 0 32 24" aria-hidden="true">
-      <path d="M2 8h19v3.4H2z"/><path d="M21 8h8v2.2h-8z" opacity=".65"/>
-      <path d="M8 11.4h4.6V19H8z"/><path d="M16 11.4l3.4 5.6H16z"/><path d="M4 5.4h4V8H4z"/>
-    </svg>
-  </button>
-
-  <!-- يمين: زرار النار الكبير. الدوس بيضرب، والسحب بيوجه، زي العصا. -->
-  <div class="joy-zone fire" id="joy-aim"><div class="joy-stick" id="stick-aim"></div></div>
 </div>
 
 <!-- تلميح الاتجاه في الوضع الطولي -->
@@ -226,8 +160,8 @@
   // refresh can catch one module missing. Retry once with a fresh query string
   // before giving up, and say so instead of leaving a white screen.
   const boot = document.getElementById('boot-error');
-  import('./src/main.js?v=33')
-    .catch(() => import('./src/main.js?v=33&r=' + Date.now()))
+  import('./src/main.js?v=40')
+    .catch(() => import('./src/main.js?v=40&r=' + Date.now()))
     .catch(() => { if (boot) boot.style.display = 'grid'; });
 </script>
 </body>
