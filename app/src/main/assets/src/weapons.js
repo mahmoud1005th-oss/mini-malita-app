@@ -10,12 +10,12 @@
 // twice. A bullet bounces off a wall at most once (a grazing ricochet) and is
 // consumed on the next contact, so nothing bounces forever.
 
-import { DAMAGE, SOLDIER, WIKI_DAMAGE } from './config.js?v=35';
-import { lineBlocked, segmentHitsRect } from './collision.js?v=35';
-import * as fx from './fx.js?v=35';
-import * as Sprites from './sprites.js?v=35';
-import * as audio from './audio.js?v=35';
-import * as Pickups from './pickups.js?v=35';
+import { DAMAGE, SOLDIER, WIKI_DAMAGE } from './config.js?v=36';
+import { lineBlocked, segmentHitsRect } from './collision.js?v=36';
+import * as fx from './fx.js?v=36';
+import * as Sprites from './sprites.js?v=36';
+import * as audio from './audio.js?v=36';
+import * as Pickups from './pickups.js?v=36';
 
 export const WEAPONS = [
   // ---------------------------------------------------------------------------

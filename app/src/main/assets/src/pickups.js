@@ -2,11 +2,11 @@
 // walk over one, you get that weapon, and it comes back a few seconds later.
 // Timers are per second on the fixed step, never setTimeout.
 
-import * as fx from './fx.js?v=35';
-import * as audio from './audio.js?v=35';
-import { WEAPONS } from './weapons.js?v=35';
-import { drawGun } from './sprites.js?v=35';
-import { RULES } from './config.js?v=35';
+import * as fx from './fx.js?v=36';
+import * as audio from './audio.js?v=36';
+import { WEAPONS } from './weapons.js?v=36';
+import { drawGun } from './sprites.js?v=36';
+import { RULES } from './config.js?v=36';
 
 const RESPAWN = 12; // seconds on the simulation clock
 

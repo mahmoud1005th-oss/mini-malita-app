@@ -3,8 +3,8 @@
 // positioned in the stylesheet, never by document order, because the page is
 // rtl.
 
-import { RULES } from './config.js?v=35';
-import { currentWeapon } from './weapons.js?v=35';
+import { RULES } from './config.js?v=36';
+import { currentWeapon } from './weapons.js?v=36';
 
 const INF = '\u221e'; // infinite ammo and grenades are his rules
 
@@ -23,6 +23,7 @@ export function createHud({
   feedBox,
   weaponLabel,
   ammoLabel,
+  reserveLabel,
   grenadeLabel,
   bannerBox,
   scoreLabel,
@@ -166,7 +167,18 @@ export function createHud({
     if (weaponLabel && world?.weapons) {
       weaponLabel.textContent = currentWeapon(world).name;
     }
-    if (ammoLabel) ammoLabel.textContent = RULES.infiniteAmmo ? INF : '0';
+    // His reference shows numbers in the weapon panel, not an infinity sign.
+    // Ammo stays unlimited by his own rule, so the two figures are the weapon's
+    // own real numbers: damage per round on the left, rounds per minute on the
+    // right. Nothing is invented and nothing pretends to run out.
+    const gun = world.weapons ? currentWeapon(world) : null;
+    if (ammoLabel) {
+      ammoLabel.textContent = gun ? String(Math.round(gun.damage || 0)).padStart(3, '0') : '000';
+    }
+    if (reserveLabel) {
+      const rpm = gun && gun.intervalMs ? Math.round(60000 / gun.intervalMs) : 0;
+      reserveLabel.textContent = String(rpm).padStart(3, '0');
+    }
     if (grenadeLabel) grenadeLabel.textContent = RULES.infiniteGrenades ? INF : '0';
     if (scoreLabel && world?.score) {
       scoreLabel.textContent = `K ${world.score.kills}  D ${world.score.deaths}`;

@@ -6,10 +6,10 @@
 // The choice is remembered on the device, so opening the link again puts him
 // back in the same outfit instead of starting from zero.
 
-import * as Art from './art.js?v=35';
-import * as Creator from './creator.js?v=35';
-import * as Sprites from './sprites.js?v=35';
-import { MAP_NAMES } from './maps.js?v=35';
+import * as Art from './art.js?v=36';
+import * as Creator from './creator.js?v=36';
+import * as Sprites from './sprites.js?v=36';
+import { MAP_NAMES } from './maps.js?v=36';
 
 const KEY = 'miniMalita.avatar';
 const NAME_KEY = 'miniMalita.name';

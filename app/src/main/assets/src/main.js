@@ -4,24 +4,24 @@
 // that interpolates between the last two steps. On a 120 Hz phone the physics
 // still advances 60 times a second, so the game does not run at double speed.
 
-import { CAMERA, PHYS, RENDER, SOLDIER, RULES } from './config.js?v=35';
-import { createFixedLoop } from './loop.js?v=35';
-import { loadMap } from './maps.js?v=35';
-import { createSoldier, stepSoldier } from './physics.js?v=35';
-import { createCamera, updateCamera } from './camera.js?v=35';
-import { createRenderer, setViewScale } from './render.js?v=35';
-import { createInput } from './input.js?v=35';
-import { createHud } from './hud.js?v=35';
-import * as fx from './fx.js?v=35';
-import * as audio from './audio.js?v=35';
-import * as Weapons from './weapons.js?v=35';
-import { cycleWeapon, currentWeapon, setLoadout, WEAPONS as ALL_WEAPONS } from './weapons.js?v=35';
-import * as Pickups from './pickups.js?v=35';
-import * as Art from './art.js?v=35';
-import * as Sprites from './sprites.js?v=35';
-import * as Bots from './bots.js?v=35';
-import * as Network from './network.js?v=35';
-import { createMenu } from './menu.js?v=35';
+import { CAMERA, PHYS, RENDER, SOLDIER, RULES } from './config.js?v=36';
+import { createFixedLoop } from './loop.js?v=36';
+import { loadMap } from './maps.js?v=36';
+import { createSoldier, stepSoldier } from './physics.js?v=36';
+import { createCamera, updateCamera } from './camera.js?v=36';
+import { createRenderer, setViewScale } from './render.js?v=36';
+import { createInput } from './input.js?v=36';
+import { createHud } from './hud.js?v=36';
+import * as fx from './fx.js?v=36';
+import * as audio from './audio.js?v=36';
+import * as Weapons from './weapons.js?v=36';
+import { cycleWeapon, currentWeapon, setLoadout, WEAPONS as ALL_WEAPONS } from './weapons.js?v=36';
+import * as Pickups from './pickups.js?v=36';
+import * as Art from './art.js?v=36';
+import * as Sprites from './sprites.js?v=36';
+import * as Bots from './bots.js?v=36';
+import * as Network from './network.js?v=36';
+import { createMenu } from './menu.js?v=36';
 
 const canvas = document.getElementById('gameCanvas');
 const map = loadMap();
@@ -40,6 +40,7 @@ const hud = createHud({
   feedBox: document.getElementById('kill-feed'),
   weaponLabel: document.getElementById('weapon-label'),
   ammoLabel: document.getElementById('ammo-label'),
+  reserveLabel: document.getElementById('reserve-label'),
   grenadeLabel: document.getElementById('grenade-label'),
   bannerBox: document.getElementById('banner'),
 });
