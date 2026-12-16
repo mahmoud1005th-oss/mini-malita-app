@@ -1,8 +1,7 @@
 // Follow camera. The soldier is held at a fixed height in the view and the
-// world moves under him, so the controls in the bottom band (pad, grenade,
-// melee, fire) can never cover him. The world clamp is a preference; the
-// framing window below is the rule, and it wins: at a map edge the view shows
-// empty space rather than pushing him down into the buttons.
+// world moves under him, so the controls can never cover him. The world clamp
+// is a preference; the safe box below is the rule, and it wins: at a map edge
+// the view shows empty space rather than pushing him under a button.
 // Pure logic: no canvas, no DOM.
 
 export function createCamera(world, zoom = 1) {
@@ -13,14 +12,23 @@ export function createCamera(world, zoom = 1) {
  * targetX  interpolated focus x in world pixels (the soldier's centre)
  * feetY    interpolated world y of his feet
  * viewW/viewH are the visible world size (canvas size / zoom).
- * framing: { anchorY, floorY, ceilY, sideMargin } as fractions of the view.
+ * framing:
+ *   anchorY      where his feet sit in the view when nothing else binds
+ *   floorY       the lowest his feet may be drawn (bottom control band)
+ *   headMinY     the highest his head may be drawn (top HUD strip)
+ *   marginLeft   the leftmost his sprite may reach
+ *   marginRight  the rightmost his sprite may reach
+ *   spriteW/spriteH  his drawn box in world pixels (nameplate included)
  */
 export function updateCamera(cam, targetX, feetY, viewW, viewH, dt = 0, followTau = 0, framing = {}) {
   const { width, height } = cam.world;
   const anchorY = framing.anchorY == null ? 0.5 : framing.anchorY;
   const floorY = framing.floorY == null ? 1 : framing.floorY;
-  const ceilY = framing.ceilY == null ? 0 : framing.ceilY;
-  const sideMargin = framing.sideMargin || 0;
+  const headMinY = framing.headMinY == null ? 0 : framing.headMinY;
+  const marginLeft = framing.marginLeft == null ? 0 : framing.marginLeft;
+  const marginRight = framing.marginRight == null ? 0 : framing.marginRight;
+  const halfW = (framing.spriteW || 0) / 2;
+  const spriteH = framing.spriteH || 0;
 
   // The screen position of a world point is view/2 + (point - cam) * zoom, so
   // a fraction f of the view height means cam = point + viewH * (0.5 - f).
@@ -46,16 +54,15 @@ export function updateCamera(cam, targetX, feetY, viewW, viewH, dt = 0, followTa
   if (viewH >= height) cam.y = height / 2;
   else cam.y = Math.min(Math.max(cam.y, viewH / 2), height - viewH / 2);
 
-  // Then the framing window, which is the rule the map edge may not break:
-  // his feet never drop below the floor line, and he never leaves the sides.
+  // Then the safe box, which the map edge may not break: his sprite stays
+  // clear of the top HUD strip, the bottom control band and the side controls.
   const yLow = feetY + viewH * (0.5 - floorY);
-  const yHigh = feetY + viewH * (0.5 - ceilY);
+  const yHigh = feetY + viewH * (0.5 - headMinY - spriteH / viewH);
   cam.y = Math.min(Math.max(cam.y, yLow), yHigh);
 
-  if (sideMargin > 0 && sideMargin < 0.5) {
-    const half = viewW * (0.5 - sideMargin);
-    cam.x = Math.min(Math.max(cam.x, targetX - half), targetX + half);
-  }
+  const xLow = targetX - viewW * (0.5 - marginRight) + halfW;
+  const xHigh = targetX + viewW * (0.5 - marginLeft) - halfW;
+  if (xLow <= xHigh) cam.x = Math.min(Math.max(cam.x, xLow), xHigh);
 
   return cam;
 }

@@ -888,8 +888,11 @@ function frame(nowMs) {
     renderer.viewH / renderer.zoom, frameTime, CAMERA.followTauSeconds || 0, {
       anchorY: CAMERA.anchorY,
       floorY: CAMERA.floorY,
-      ceilY: CAMERA.ceilY,
-      sideMargin: CAMERA.sideMargin,
+      headMinY: CAMERA.headMinY,
+      marginLeft: CAMERA.marginLeft,
+      marginRight: CAMERA.marginRight,
+      spriteW: SOLDIER.width * 1.5,
+      spriteH: SOLDIER.height * (CAMERA.spriteBox || 1),
     });
 
   renderer.draw({ player, solids: world.solids, cam, world }, alpha, frameTime);

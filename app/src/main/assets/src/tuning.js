@@ -159,9 +159,15 @@ export const TUNING = {
     // floorY is the hard line his feet may not cross: at a map edge the view
     // shows empty space instead of pushing him down into the controls.
     anchorY: 0.44,
-    floorY: 0.53,
-    ceilY: 0.14,
-    sideMargin: 0.14,
+    // The safe box his sprite may never leave: below the top HUD strip (which
+    // ends at 17.5%), above the bottom control band (pad top 60%), and inside
+    // the side controls (zoom ring ends at 11.3%, the swap ring starts at 78.3%).
+    floorY: 0.56,
+    headMinY: 0.21,
+    marginLeft: 0.12,
+    marginRight: 0.33,
+    // His drawn box, nameplate included, as a multiplier on the soldier height.
+    spriteBox: 1.3,
     // The zoom control: how far the view is pulled back, as a multiplier on
     // the normal framing. 1 is the normal view; smaller numbers show more of
     // the map and make everything on it smaller, which is exactly what the
