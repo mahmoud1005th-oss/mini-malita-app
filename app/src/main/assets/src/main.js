@@ -4,24 +4,24 @@
 // that interpolates between the last two steps. On a 120 Hz phone the physics
 // still advances 60 times a second, so the game does not run at double speed.
 
-import { CAMERA, PHYS, RENDER, SOLDIER, RULES } from './config.js?v=33';
-import { createFixedLoop } from './loop.js?v=33';
-import { loadMap } from './maps.js?v=33';
-import { createSoldier, stepSoldier } from './physics.js?v=33';
-import { createCamera, updateCamera } from './camera.js?v=33';
-import { createRenderer, setViewScale } from './render.js?v=33';
-import { createInput } from './input.js?v=33';
-import { createHud } from './hud.js?v=33';
-import * as fx from './fx.js?v=33';
-import * as audio from './audio.js?v=33';
-import * as Weapons from './weapons.js?v=33';
-import { cycleWeapon, currentWeapon, setLoadout, WEAPONS as ALL_WEAPONS } from './weapons.js?v=33';
-import * as Pickups from './pickups.js?v=33';
-import * as Art from './art.js?v=33';
-import * as Sprites from './sprites.js?v=33';
-import * as Bots from './bots.js?v=33';
-import * as Network from './network.js?v=33';
-import { createMenu } from './menu.js?v=33';
+import { CAMERA, PHYS, RENDER, SOLDIER, RULES } from './config.js?v=34';
+import { createFixedLoop } from './loop.js?v=34';
+import { loadMap } from './maps.js?v=34';
+import { createSoldier, stepSoldier } from './physics.js?v=34';
+import { createCamera, updateCamera } from './camera.js?v=34';
+import { createRenderer, setViewScale } from './render.js?v=34';
+import { createInput } from './input.js?v=34';
+import { createHud } from './hud.js?v=34';
+import * as fx from './fx.js?v=34';
+import * as audio from './audio.js?v=34';
+import * as Weapons from './weapons.js?v=34';
+import { cycleWeapon, currentWeapon, setLoadout, WEAPONS as ALL_WEAPONS } from './weapons.js?v=34';
+import * as Pickups from './pickups.js?v=34';
+import * as Art from './art.js?v=34';
+import * as Sprites from './sprites.js?v=34';
+import * as Bots from './bots.js?v=34';
+import * as Network from './network.js?v=34';
+import { createMenu } from './menu.js?v=34';
 
 const canvas = document.getElementById('gameCanvas');
 const map = loadMap();
@@ -492,21 +492,68 @@ if (meleeButton) {
   meleeButton.addEventListener('pointerup', release);
   meleeButton.addEventListener('pointercancel', release);
 }
-// The zoom control: taps cycle the view between normal, pulled back, and
-// pulled back furthest, exactly the three steps he described. It only changes
-// the view scale, so aiming, bullets and collision are untouched; the camera
-// clamp reads the new zoom, so zooming out shows more of the map instead of
-// more of the same.
-const ZOOM_LEVELS = (CAMERA && CAMERA.zoomLevels) || [1, 0.8, 0.64];
+// The zoom control: four levels, x1 to x4. It is the camera pulling back, not
+// the soldier changing size: the view scale moves, the sprite is drawn at the
+// same size in world units, and the camera clamp reads the new zoom so zooming
+// out shows more of the map around the player rather than more of the same.
+// The change eases instead of snapping, and the level is held until the next
+// tap.
+const ZOOM_LEVELS = (CAMERA && CAMERA.zoomLevels) || [1, 0.5, 1 / 3, 0.25];
+const ZOOM_TAU = (CAMERA && CAMERA.zoomTauSeconds) || 0.16;
 let zoomIndex = 0;
+let zoomCurrent = 1;
+let zoomTarget = 1;
 const zoomButton = document.getElementById('btn-zoom');
+// The level is written on the button itself, so the player can see which of
+// the four steps he is on. Created here rather than in the markup so the whole
+// zoom change stays inside the game's own files.
+let zoomTag = document.getElementById('zoom-tag');
+if (!zoomTag && zoomButton) {
+  zoomTag = document.createElement('span');
+  zoomTag.id = 'zoom-tag';
+  zoomTag.style.cssText = 'position:absolute;inset-inline-end:4px;bottom:1px;font-size:10px;'
+    + 'line-height:1;color:#ffe3a3;text-shadow:0 1px 2px rgba(0,0,0,.75);pointer-events:none';
+  zoomButton.style.position = 'relative';
+  zoomButton.appendChild(zoomTag);
+}
+
+// The furthest the view may be pulled back on this map. Beyond it the camera
+// would have to show something outside his map, so the level stops there and
+// the map fills the screen instead of a void appearing at its edge.
+function zoomFloor() {
+  const w = (world.map && world.map.world && world.map.world.width) || WORLD.width;
+  const h = (world.map && world.map.world && world.map.world.height) || WORLD.height;
+  const vw = renderer.viewW || 800;
+  const vh = renderer.viewH || 450;
+  const base = renderer.baseZoom || 1;
+  // in view-scale units: the zoom at which this map exactly fills the screen
+  return Math.min(1, Math.max(vw / w, vh / h) / base);
+}
+// Four levels from the tight view (x1) to the widest this map allows (x4).
+// His maps are only about two screens wide, so a literal 4x pull-back would
+// have to show something outside the map; instead x4 is the level at which the
+// whole map fits the screen and nothing beyond its edge is ever drawn.
+function zoomLevelFor(index) {
+  const floor = zoomFloor();
+  if (index <= 0) return 1;
+  return Math.pow(floor, index / (ZOOM_LEVELS.length - 1));
+}
 function applyZoom() {
-  const level = ZOOM_LEVELS[zoomIndex] || 1;
-  setViewScale(level);
+  const wanted = zoomLevelFor(zoomIndex);
+  zoomTarget = Math.max(wanted, zoomFloor());
+  if (zoomButton) zoomButton.classList.toggle('active', zoomIndex > 0);
+  if (zoomTag) zoomTag.textContent = `x${zoomIndex + 1}`;
   if (zoomButton) {
-    zoomButton.classList.toggle('active', zoomIndex > 0);
-    zoomButton.setAttribute('title', zoomIndex === 0 ? 'تكبير' : `تكبير ${zoomIndex + 1}/${ZOOM_LEVELS.length}`);
+    zoomButton.setAttribute('title', `تكبير x${zoomIndex + 1}`);
+    zoomButton.setAttribute('aria-label', `تكبير x${zoomIndex + 1}`);
   }
+}
+function stepZoom(dt) {
+  if (zoomCurrent === zoomTarget) return;
+  const k = dt > 0 ? 1 - Math.exp(-dt / ZOOM_TAU) : 1;
+  zoomCurrent += (zoomTarget - zoomCurrent) * k;
+  if (Math.abs(zoomTarget - zoomCurrent) < 0.002) zoomCurrent = zoomTarget;
+  setViewScale(zoomCurrent);
 }
 function cycleZoom() {
   zoomIndex = (zoomIndex + 1) % ZOOM_LEVELS.length;
@@ -560,6 +607,7 @@ function applyMap(index) {
   cam.x = next.spawn.x;
   cam.y = next.spawn.y;
   settleSpawn();
+  applyZoom();
 }
 
 // His spawn points are his, but one of them lands inside his own geometry, and
@@ -828,6 +876,7 @@ function frame(nowMs) {
   last = now;
 
   const alpha = loop.advance(frameTime);
+  stepZoom(frameTime);
   const focus = focusOnScreen(alpha);
   // The camera eases behind the soldier rather than being welded to him, and
   // leads slightly in the direction of travel, the way the real game's does.

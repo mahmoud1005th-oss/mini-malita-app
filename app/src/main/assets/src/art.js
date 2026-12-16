@@ -8,8 +8,8 @@
 // the engine's soldier state instead. His ten named characters are his
 // CLASSIC_10_CHARACTERS presets, untouched.
 
-import { WEAPONS } from './weapons.js?v=33';
-import { drawGun } from './sprites.js?v=33';
+import { WEAPONS } from './weapons.js?v=34';
+import { drawGun } from './sprites.js?v=34';
 
 export const DEFAULT_CFG = {
   skinColor: '#f5cd79', hairStyle: 1, hairColor: '#2c3e50', eyeStyle: 0,

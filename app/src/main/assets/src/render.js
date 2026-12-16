@@ -2,14 +2,14 @@
 // interpolated between the last two fixed steps so motion stays smooth on a
 // 120 Hz screen while physics still runs at 60 Hz.
 
-import { PHYS, RENDER, SOLDIER, WORLD } from './config.js?v=33';
-import * as Creator from './creator.js?v=33';
-import * as Weapons from './weapons.js?v=33';
-import * as Pickups from './pickups.js?v=33';
-import * as Bots from './bots.js?v=33';
-import * as fx from './fx.js?v=33';
-import * as Art from './art.js?v=33';
-import * as Sprites from './sprites.js?v=33';
+import { PHYS, RENDER, SOLDIER, WORLD } from './config.js?v=34';
+import * as Creator from './creator.js?v=34';
+import * as Weapons from './weapons.js?v=34';
+import * as Pickups from './pickups.js?v=34';
+import * as Bots from './bots.js?v=34';
+import * as fx from './fx.js?v=34';
+import * as Art from './art.js?v=34';
+import * as Sprites from './sprites.js?v=34';
 
 const SKY_TOP = '#141d2b';
 const SKY_BOTTOM = '#2b3a4d';
@@ -36,7 +36,7 @@ const AIM = 'rgba(255, 91, 91, 0.55)';
 // same base framing rather than a second camera.
 let viewScale = 1;
 export function setViewScale(s) {
-  viewScale = Math.max(0.4, Math.min(1.6, Number(s) || 1));
+  viewScale = Math.max(0.15, Math.min(1.6, Number(s) || 1));
 }
 export function getViewScale() {
   return viewScale;
@@ -835,6 +835,11 @@ export function createRenderer(canvas) {
     },
     get zoom() {
       return zoomFor(viewH) * viewScale;
+    },
+    // The framing before the player's zoom multiplier: the zoom control needs
+    // it to work out how far this map can be pulled back.
+    get baseZoom() {
+      return zoomFor(viewH);
     },
   };
 }

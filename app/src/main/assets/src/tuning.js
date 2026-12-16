@@ -157,8 +157,10 @@ export const TUNING = {
     // The zoom control: how far the view is pulled back, as a multiplier on
     // the normal framing. 1 is the normal view; smaller numbers show more of
     // the map and make everything on it smaller, which is exactly what the
-    // real game's zoom does. Three steps, as he described.
-    zoomLevels: [1, 0.8, 0.64],
+    // real game's zoom does. Four levels, x1 to x4, as he asked: each step
+    // halves, thirds and quarters the magnification.
+    zoomLevels: [1, 0.5, 1 / 3, 0.25],
+    zoomTauSeconds: 0.16,
   },
 
   render: {

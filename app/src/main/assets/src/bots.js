@@ -5,12 +5,12 @@
 // timer here is in seconds and driven by the fixed step, so nothing keeps
 // counting while the game is paused.
 
-import { BOTS, SOLDIER, RULES } from './config.js?v=33';
-import { createSoldier, stepSoldier } from './physics.js?v=33';
-import { lineBlocked } from './collision.js?v=33';
-import { WEAPONS, spawnBullet, muzzlePoint } from './weapons.js?v=33';
-import * as Art from './art.js?v=33';
-import * as Sprites from './sprites.js?v=33';
+import { BOTS, SOLDIER, RULES } from './config.js?v=34';
+import { createSoldier, stepSoldier } from './physics.js?v=34';
+import { lineBlocked } from './collision.js?v=34';
+import { WEAPONS, spawnBullet, muzzlePoint } from './weapons.js?v=34';
+import * as Art from './art.js?v=34';
+import * as Sprites from './sprites.js?v=34';
 
 // Spawn points in the stage-1 test arena. Used only when a map supplies none.
 const SPAWNS = [

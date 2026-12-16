@@ -5,7 +5,7 @@
 // the names the rest of the code already uses. Nothing here is a tunable: to
 // change how the game feels, edit tuning.js.
 
-import { TUNING } from './tuning.js?v=33';
+import { TUNING } from './tuning.js?v=34';
 
 export const SOLDIER = TUNING.soldier;
 export const WORLD = { width: TUNING.world.width, height: TUNING.world.height };
