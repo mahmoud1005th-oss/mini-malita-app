@@ -3,8 +3,8 @@
 // positioned in the stylesheet, never by document order, because the page is
 // rtl.
 
-import { RULES } from './config.js?v=38';
-import { currentWeapon } from './weapons.js?v=38';
+import { RULES } from './config.js?v=39';
+import { currentWeapon } from './weapons.js?v=39';
 
 const INF = '\u221e'; // infinite ammo and grenades are his rules
 
@@ -228,7 +228,6 @@ function drawClockFace(text) {
       const mm = String(Math.floor(t / 60)).padStart(2, '0');
       const ss = String(Math.floor(t % 60)).padStart(2, '0');
       timerLabel.textContent = `${mm}:${ss}`;
-      drawClockFace(`${mm}:${ss}`);
     }
     if (weaponLabel && world?.weapons) {
       weaponLabel.textContent = currentWeapon(world).name;

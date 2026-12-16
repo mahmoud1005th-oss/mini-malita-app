@@ -1,8 +1,8 @@
 // Soldier physics. Pure logic: no canvas, no DOM, so it can be run and tested
 // in Node. Call stepSoldier once per fixed 1/60 s step.
 
-import { PHYS, RULES, SOLDIER, WORLD } from './config.js?v=38';
-import { moveAndCollide, isOnGround } from './collision.js?v=38';
+import { PHYS, RULES, SOLDIER, WORLD } from './config.js?v=39';
+import { moveAndCollide, isOnGround } from './collision.js?v=39';
 
 const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
 const approach = (cur, target, maxDelta) => {

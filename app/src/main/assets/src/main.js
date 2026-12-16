@@ -4,24 +4,24 @@
 // that interpolates between the last two steps. On a 120 Hz phone the physics
 // still advances 60 times a second, so the game does not run at double speed.
 
-import { CAMERA, PHYS, RENDER, SOLDIER, RULES } from './config.js?v=38';
-import { createFixedLoop } from './loop.js?v=38';
-import { loadMap } from './maps.js?v=38';
-import { createSoldier, stepSoldier } from './physics.js?v=38';
-import { createCamera, updateCamera } from './camera.js?v=38';
-import { createRenderer, setViewScale } from './render.js?v=38';
-import { createInput } from './input.js?v=38';
-import { createHud } from './hud.js?v=38';
-import * as fx from './fx.js?v=38';
-import * as audio from './audio.js?v=38';
-import * as Weapons from './weapons.js?v=38';
-import { cycleWeapon, currentWeapon, setLoadout, WEAPONS as ALL_WEAPONS } from './weapons.js?v=38';
-import * as Pickups from './pickups.js?v=38';
-import * as Art from './art.js?v=38';
-import * as Sprites from './sprites.js?v=38';
-import * as Bots from './bots.js?v=38';
-import * as Network from './network.js?v=38';
-import { createMenu } from './menu.js?v=38';
+import { CAMERA, PHYS, RENDER, SOLDIER, RULES } from './config.js?v=39';
+import { createFixedLoop } from './loop.js?v=39';
+import { loadMap } from './maps.js?v=39';
+import { createSoldier, stepSoldier } from './physics.js?v=39';
+import { createCamera, updateCamera } from './camera.js?v=39';
+import { createRenderer, setViewScale } from './render.js?v=39';
+import { createInput } from './input.js?v=39';
+import { createHud } from './hud.js?v=39';
+import * as fx from './fx.js?v=39';
+import * as audio from './audio.js?v=39';
+import * as Weapons from './weapons.js?v=39';
+import { cycleWeapon, currentWeapon, setLoadout, WEAPONS as ALL_WEAPONS } from './weapons.js?v=39';
+import * as Pickups from './pickups.js?v=39';
+import * as Art from './art.js?v=39';
+import * as Sprites from './sprites.js?v=39';
+import * as Bots from './bots.js?v=39';
+import * as Network from './network.js?v=39';
+import { createMenu } from './menu.js?v=39';
 
 const canvas = document.getElementById('gameCanvas');
 const map = loadMap();

@@ -5,7 +5,7 @@
 // steps, so nothing moves twice as fast. Rendering interpolates between the two
 // most recent steps using the leftover accumulator (alpha).
 
-import { PHYS } from './config.js?v=38';
+import { PHYS } from './config.js?v=39';
 
 export function createFixedLoop(stepFn, { step = PHYS.step, maxSteps = PHYS.maxStepsPerFrame } = {}) {
   let acc = 0;
