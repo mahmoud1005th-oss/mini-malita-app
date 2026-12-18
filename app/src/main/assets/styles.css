@@ -847,6 +847,15 @@ body {
 #scoreboard .sb-row span:nth-child(2),#scoreboard .sb-row span:nth-child(3),#scoreboard .sb-head span:nth-child(2),#scoreboard .sb-head span:nth-child(3){text-align:center}
 #scoreboard #sb-close{margin-top:12px;width:100%;background:#22303d;color:#cfe0f0;border:0;border-radius:8px;padding:10px;font:14px system-ui,sans-serif}
 
+/* Short screens: the scoreboard has to fit with every row visible, including
+   your own, which sorts last while you have no kills. */
+@media (max-height: 420px) {
+  #scoreboard { padding: 8px; max-height: 94vh; }
+  #scoreboard .sb-title { font-size: 14px; margin-bottom: 4px; }
+  #scoreboard .sb-head, #scoreboard .sb-row { padding: 2px 0; font-size: 11px; }
+  #scoreboard #sb-close { margin-top: 6px; padding: 4px; font-size: 11px; }
+}
+
 /* ---------- HUD v3: team bars, kill feed, health, ammo ----------
    Dark plates behind every piece of text so it reads over both the pale sky and
    the dark earth. Absolute left/right, never flex order, because the page is
@@ -1159,7 +1168,7 @@ body {
 .hbar i { position: absolute; top: 0; bottom: 0; left: 0; width: 100%; display: block; }
 #vitals #hp-fill { background: #e5256e; left: 0; right: auto; }
 #vitals #fuel-fill { background: #2f6fd0; left: 0; right: auto; }
-#hp-number, #armour-fill { display: none; }
+#hp-number { display: none; }
 
 /* --- clock --- */
 #timer-plate {
@@ -1455,6 +1464,12 @@ body {
 /* the bars sit under the panel so its frames draw over their edges */
 #hud #vitals-fill { left: 11.919%; top: 2.214%; width: 24.782%; aspect-ratio: 341 / 110; }
 #hud #hp-track   { left: 21.99%; top: 21.82%; width: 70.38%; height: 18.18%; }
+/* armour: the spawn shield, his 3 seconds. A thin bar in the gap between the
+   health and fuel bars, the same width, so it reads without moving anything. */
+#hud #armour-track { left: 21.99%; top: 45.5%; width: 70.38%; height: 12%; }
+#hud #vitals-fill #armour-fill { display: block; position: absolute; left: 0; top: 0; bottom: 0;
+  height: 100%; width: 100%; border-radius: 0.25vh;
+  background: linear-gradient(to bottom, #3f8fb5 0%, #7fdcff 25%, #7fdcff 75%, #35708f 100%); }
 #hud #fuel-track { left: 21.11%; top: 60.00%; width: 71.55%; height: 18.18%; }
 
 /* hit areas over their art */
