@@ -743,6 +743,13 @@ function step(dt) {
         Weapons.creditKill(world, killer ? killer.team : (world.playerTeam === 'red' ? 'blue' : 'red'));
       }
       fx.killFeed(world, by || 'Bot', window.__playerName || 'You', withWhat || 'WEAPON', 'bad');
+      // The bot that killed him gets the kill on the scoreboard. This used to
+      // read world.killedBy after it had already been cleared, so the killer
+      // never got credit and the table showed his deaths but nobody's kills.
+      if (by) {
+        const killer = (world.bots || []).find((b) => b.name === by);
+        if (killer) killer.kills = (killer.kills || 0) + 1;
+      }
       world.killedBy = null;
       world.killedWith = null;
       fx.smoke(world, player.x + player.w / 2, player.y + player.h / 2, 10, 'rgba(200,80,80,');
@@ -750,10 +757,6 @@ function step(dt) {
       // His rule: the weapon drops where you fell.
       const held = currentWeapon(world);
       if (held) Pickups.dropWeapon(world, player.x, player.y, held.id);
-      if (world.killedBy) {
-        const killer = (world.bots || []).find((b) => b.name === world.killedBy);
-        if (killer) killer.kills = (killer.kills || 0) + 1;
-      }
     } else {
       world.respawnTimer -= dt;
       updateDeath(world);
